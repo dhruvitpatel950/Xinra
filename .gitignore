@@ -13,6 +13,9 @@ __pycache__/
 node_modules/
 dist/
 
+# Backups: they hold private chats and PDFs
+athena-*.tar.gz*
+
 # Books for the search test
 backend/evaluation/books/
 backend/evaluation/answers.md

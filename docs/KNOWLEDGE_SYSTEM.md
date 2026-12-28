@@ -1,6 +1,6 @@
 # Athena Knowledge System
 
-**Status:** Version 1.7, 26 December 2026. R1 is built: text, chapters, chunks, embeddings, search, the MCP tools, and answers with citations. Not built: R2 and everything after it.
+**Status:** Version 1.8, 28 December 2026. R1 is built: text, chapters, chunks, embeddings, search, the MCP tools, and answers with citations. Not built: R2 and everything after it.
 
 This document describes how Athena turns PDFs into searchable knowledge, and how it answers questions from them. The [master blueprint](./ATHENA_MASTER_BLUEPRINT.md) describes the rest of Athena.
 
@@ -18,7 +18,7 @@ Athena uses **hierarchical RAG with progressive ingestion**:
 | Release | Contents |
 |---|---|
 | **R1: first release** | Chapters, chunks, hybrid search, answers with citations, token records |
-| **R2: next** | Chapter and book summaries, chapter comparisons |
+| **R2: Phase 7 of the [roadmap](./ATHENA_MASTER_BLUEPRINT.md#19-roadmap)** | Chapter and book summaries, chapter comparisons |
 | **Later** | Advanced techniques, only when a test shows a need |
 
 ## 2. Principles
@@ -293,6 +293,7 @@ cd backend && .venv/bin/python -m evaluation.answers
 
 | Technique | Decision | Consider it when |
 |---|---|---|
+| Claim check (a second model call compares each claim with its cited passage) | Later | New test questions show claims that their cited page does not support |
 | Reranking | Later | The correct passage is in the top 20, but often not in the top 8 |
 | LongRAG (larger passages) | Later | Answers often miss context, also with the chunks before and after |
 | RAPTOR (summary tree) | Later | Chapter summaries fail on questions across many chapters |
@@ -318,4 +319,4 @@ cd backend && .venv/bin/python -m evaluation.answers
 |---|---|---|
 | Summary model | The cheapest model that passes the 10 questions for R2 | R2 |
 
-**Next step:** Phase 6, reliability and backups. R2 adds the summaries.
+**Next step:** Phase 6, reliability and backups. Phase 7 then builds the Books workspace, and R2 is a part of it.

@@ -6,6 +6,24 @@ What was built, why, what failed, and what is still unverified. Git shows the co
 
 ---
 
+## 2026-12-28: Backup and restore (Phase 6, part 1)
+
+- **Built:** `scripts/backup.sh` saves everything in one file, and `scripts/restore.sh` puts it back.
+- **Decided:** stop Athena and copy the files of all three stores. They then match each other, and a restore does not pay for embeddings again. The first plan was `pg_dump`, an S3 tool, and a Qdrant snapshot, which needs three steps and more tools.
+- **Failed, then fixed:** Ctrl+C did not stop the backup while it saved, because `tar` was the first process in its container and ignored the signal. Docker's `--init` option solves this.
+- **Tested:** in a separate Athena with test data. A restore into an empty Athena with new storage passwords, and a restore over changed data, both gave exactly the same tables, PDF, and vectors. Also a damaged file, a wrong file, a full disk, Ctrl+C, and a restore that fails in the middle.
+- **Mistake in a test:** a wrong `kill` command stopped the Qdrant of the real Athena for 35 hours. No data was lost. A test must signal only a process that it started.
+- **Known limits:** the file is not encrypted. A new main version of PostgreSQL cannot read it.
+- **Not verified:** a backup of a large library, and a restore on a second computer.
+
+## 2026-12-28: One roadmap, and direct access to agents
+
+- **Decided:** the blueprint has the only roadmap. Five new direction files are now in `docs/ideas/`, and their useful points are in the blueprint.
+- **Decided:** Athena stays one assistant, but you can also open an agent and its workspace directly. Both ways use the same agent.
+- **Decided:** the first goal is a book agent at the level of NotebookLM, with its own workspace. Then come the researcher with the Agent Library, memory, and personal capabilities.
+- **Proposed:** Athena saves a memory only after you confirm it. A research run cannot read private data.
+- **Not used:** PyMuPDF, MinIO, PostgreSQL keyword search, and summaries at upload. Earlier decisions and tests already selected other options.
+
 ## 2026-12-26: Notes about chunking, embeddings, Qdrant, and MCP
 
 - **Built:** four learning notes in `docs/notes/`. Each one explains the topic, gives examples, and shows how Athena uses it.

@@ -46,6 +46,31 @@ docker compose down
 
 Do not add `-v` to this command. It deletes all saved chats, costs, and PDFs.
 
+## Back up and restore
+
+**Back up:** run this command in the Athena folder. Use a folder on another disk, because a backup on the same disk is lost with it.
+
+```bash
+./scripts/backup.sh /path/to/backup-folder
+```
+
+It saves everything in one file: accounts, chats, costs, PDFs, and the search index. Athena stops during the backup, so that the data fits together, and then starts again.
+
+> [!WARNING]
+> The backup is not encrypted. Anyone who has the file can read your chats and PDFs. It does not contain `.env`, so keep your API keys in another safe place.
+
+**Restore:**
+
+```bash
+./scripts/restore.sh /path/to/backup-folder/athena-2026-12-28-103000.tar.gz
+```
+
+This **replaces everything** that is in Athena now, so it asks you first. If it fails, Athena stays stopped. Fix the problem and run the command again.
+
+- **New computer:** clone Athena and create `.env` first. The storage passwords can be new. You do not pay for the search index again.
+- **Version:** restore into the same version of Athena, or into a newer one. If a newer Athena uses another main version of PostgreSQL, the script stops and changes nothing.
+- **Deleted data:** a chat or PDF that you delete stays in your older backups. Delete those files too.
+
 ## Your account
 
 Athena is the personal assistant of the person who is logged in, and calls them by their username. You can log in with your username or your email. Athena does not send any email. Each account has its own chats, PDFs, and costs. All accounts use the API keys in `.env`, so the owner of the keys pays for everyone.
@@ -144,6 +169,8 @@ Open **http://localhost:5173**. The page updates when you change the code.
 - [x] **Phase 5:** answers from your books, with page numbers
 - [ ] **Phase 6:** reliability and backups
 
+After the first release: a complete workspace for your books, then a researcher. See the [full roadmap](docs/ATHENA_MASTER_BLUEPRINT.md#19-roadmap).
+
 ## Technology
 
 | Part | Now | Planned |
@@ -160,12 +187,14 @@ Open **http://localhost:5173**. The page updates when you change the code.
 |---|---|
 | `backend/` | The API and its tests |
 | `frontend/` | The web page |
+| `scripts/` | Backup and restore |
 | `docs/` | The design documents |
 
 ## Design documents
 
 - [Master blueprint](docs/ATHENA_MASTER_BLUEPRINT.md): the goal, architecture, and build plan
 - [Knowledge system](docs/KNOWLEDGE_SYSTEM.md): how Athena reads documents and answers questions
+- [Ideas](docs/ideas/): details for later phases
 - [Development log](docs/ATHENA_DEVELOPMENT_LOG.md): what was built, why, and what failed
 - [OpenAI notes](docs/notes/openai-sdk.md): what the OpenAI API offers, for learning
 - [FastAPI notes](docs/notes/fastapi.md): how to build an API, for learning
