@@ -1,6 +1,6 @@
 # Athena Knowledge System
 
-**Status:** Version 1.8, 28 December 2026. R1 is built: text, chapters, chunks, embeddings, search, the MCP tools, and answers with citations. Not built: R2 and everything after it.
+**Status:** Version 1.9, 29 December 2026. R1 is built: text, chapters, chunks, embeddings, search, the MCP tools, and answers with citations. Not built: R2 and everything after it.
 
 This document describes how Athena turns PDFs into searchable knowledge, and how it answers questions from them. The [master blueprint](./ATHENA_MASTER_BLUEPRINT.md) describes the rest of Athena.
 
@@ -19,7 +19,8 @@ Athena uses **hierarchical RAG with progressive ingestion**:
 |---|---|
 | **R1: first release** | Chapters, chunks, hybrid search, answers with citations, token records |
 | **R2: Phase 7 of the [roadmap](./ATHENA_MASTER_BLUEPRINT.md#19-roadmap)** | Chapter and book summaries, chapter comparisons |
-| **Later** | Advanced techniques, only when a test shows a need |
+| **Search quality: first step of Phase 7** | Better reading, chunks, embeddings, and reranking, in the [improvement plan](#improvement-plan-phase-7) |
+| **Later** | Other advanced techniques, only when a test shows a need |
 
 ## 2. Principles
 
@@ -81,8 +82,21 @@ Athena saves only chapters, not the smaller parts inside them. If the bookmarks 
 
 ### Chunk
 
-- Start with 2,600 characters and 400 characters of overlap. In the three test books, this is about 610 tokens for a typical chunk, and 1,320 for the largest. Characters need no tokenizer.
-- A chunk does not cross a chapter boundary.
+PDFium gives the position, size, and font of each line. Athena uses them before it makes chunks:
+
+1. **Remove page numbers and page headers:** small text at the same height on three or more pages.
+2. **Find headings:** bold or larger text.
+3. **Join lines into paragraphs.** A new paragraph starts after a gap, an indent, or a short line.
+4. **Repair words** with a hyphen at the end of a line. "exam-ple" becomes "example", but "time-consuming" keeps its hyphen, because the book also has "time" and "consuming".
+
+Then it makes the chunks:
+
+- A new heading starts a new chunk, so two stories do not share one chunk. A chunk does not cross a chapter boundary.
+- A chunk has at most 2,600 characters, or about 610 tokens. Characters need no tokenizer.
+- A longer topic is split between paragraphs. Short last paragraphs, up to 400 characters, are repeated in the next chunk. A paragraph is split only if it is too long for one chunk.
+- The first line of each chunk is its path: "Book > Chapter > Topic". The embedding, the keyword search, and the model all get it, so a passage is clear without the text around it. The book name comes from the file name. The path is not part of the limit of 2,600 characters.
+
+**Parent and child:** search needs small texts, and the model needs the text around them. So Athena saves the full chunk (the parent) in PostgreSQL, and puts small parts of it (the children) in Qdrant. A part has up to 800 characters, or about 200 tokens, and starts with the path. It is split between paragraphs, or between sentences if a paragraph is too long. When a part matches, the model gets its full chunk, and each chunk only once.
 - Each chunk keeps its page numbers and its section.
 - Text outside all sections, such as a preface, has no section.
 
@@ -102,7 +116,7 @@ A change of settings does not start work automatically. The user starts it, beca
 | Store | Holds |
 |---|---|
 | **PostgreSQL** | The authoritative data: documents, sections, summaries, and chunk text |
-| **Qdrant** | The search index: vectors, filter fields, and a copy of the chunk text for keyword search |
+| **Qdrant** | The search index: vectors, filter fields, and the text of the small parts for keyword search |
 | **RustFS** | The original PDFs, as objects in one private bucket |
 
 Qdrant can be rebuilt from PostgreSQL. These are additions to the tables in the master blueprint.
@@ -149,16 +163,16 @@ In R1, Athena must say that chapter and book summaries are not available yet. It
 
 Qdrant does steps 1 to 3 in [one request](https://qdrant.tech/documentation/search/hybrid-queries/):
 
-1. Get the 20 best chunks by vector distance.
-2. Get the 20 best chunks by keyword score (BM25), from its [full-text index](https://qdrant.tech/documentation/search/text-search/full-text-search/).
+1. Get the 50 best parts by vector distance.
+2. Get the 50 best parts by keyword score (BM25), from its [full-text index](https://qdrant.tech/documentation/search/text-search/full-text-search/).
 3. Combine the two lists by rank (reciprocal rank fusion). The scores have different scales, so do not add them.
 
 Athena then does the last steps:
 
-4. Load the chunks from PostgreSQL. Keep only the user's own documents with status `ready`.
+4. Find the chunk of each part, without repeats, and load the chunks from PostgreSQL. Keep only the user's own documents with status `ready`.
 5. Keep `top_k` chunks, 8 by default.
 
-Two more steps were planned, but the answers passed their targets without them. Add them only when a test shows a need: remove near-duplicates, and add the chunks before and after the best matches.
+Two more steps were planned, but the answers passed their targets without them: remove near-duplicates, and add the text around the best matches. The [improvement plan](#improvement-plan-phase-7) tests the second one.
 
 Put the same filter in **both** searches of the Qdrant request. It always contains the user, and can contain one document and one of its sections. A wrong ID is an error, because an empty result would look as if the book says nothing.
 
@@ -249,6 +263,8 @@ If hybrid search does not help, remove the keyword search. That makes the system
 
 ### Results, 26 December 2026
 
+These results are from before the new chunks of 29 December. The test was not repeated.
+
 | Test, top 5 | Hybrid | Vector only |
 |---|---|---|
 | Correct page for the 24 questions | **21** | 22 |
@@ -291,11 +307,54 @@ cd backend && .venv/bin/python -m evaluation.answers
 
 ## 10. Advanced techniques
 
+### Improvement plan (Phase 7)
+
+**Target:** on 20 final questions, Athena has at least as many correct and supported answers as NotebookLM, with correct pages and no invented answers.
+
+The [current failures](#results-26-december-2026) have two causes. For questions 1 and 7, search finds the last necessary page, but in position 7. A reranker can help there. For question 20, the number is in a table, and its page is not in the top 20. A reranker cannot help, because it only sorts what search already found.
+
+**Current order (29 December 2026):** chunks come first, one step at a time. The owner reads the chunks of a real self-help book and decides if they are good, because Athena is mostly for that kind of book. The harder test waits. Built: paragraphs and headings, the path "Book > Chapter > Topic" on each chunk, and parent and child chunks. Docling was not selected, because it is too heavy for a computer without a graphics card.
+
+The full plan:
+
+| Step | Work | Compare or check |
+|---|---|---|
+| **1. Harder test** | Write 60 new questions from the three free books: tables, code, vague words, several chapters, and questions without an answer. Use 40 for improvement. Keep 20 for the end, and do not tune with them | Record the result of the current system on the 40 questions |
+| **2. Reading** | Find out why the table in question 20 fails, then extract tables correctly | Tables in the text, compared by hand with the PDF |
+| **3. Chunks** | Test three options: add the book and chapter title before embedding; search small chunks, but give the model the larger text around them; keep tables and code blocks whole | Each option alone, against the current chunks |
+| **4. Embeddings** | Test `text-embedding-3-large` and one strong open model | Against `text-embedding-3-small` |
+| **5. Reranker** | Search gets about 50 chunks. A second model reads each one together with the question, and Athena keeps the best 8 | With and without the reranker. Test one hosted and one local model if possible |
+| **6. Final comparison** | Ask Athena and NotebookLM the 20 final questions | Correct answers, correct pages, invented answers |
+
+**Reranker test, 29 December 2026.** One self-help book, 24 loosely worded questions, on the owner's computer (4 cores, no graphics card). Claude wrote the questions and the expected topics. "Top 3" means that a chunk from the correct topic is in the first 3 chunks.
+
+| Search | First place | Top 3 | Extra time for each search |
+|---|---|---|---|
+| **New chunks, no reranker** | 21 | **24** | 0 |
+| `ms-marco-MiniLM-L-6-v2`, 30 parts | 21 | 23 | 1.0 second |
+| `ms-marco-MiniLM-L-12-v2`, 30 parts | 21 | 23 | 1.8 seconds |
+| `jina-reranker-v1-turbo-en`, 30 parts | 19 | 21 | 1.3 seconds |
+| `bge-reranker-v2-m3`, int8, 30 parts | Stopped after 3 questions | | 15 seconds |
+
+The model gets the first 8 chunks, so a reranker cannot improve these results. Test again when the library has several books on the same subject, or when a real question fails because its chunk is below position 8. Together AI offers rerank models only on a rented server.
+
+**Rules**
+
+- A change stays only if it clearly answers more of the 40 questions, and its extra time and cost are acceptable. A gain of one question is too small to decide.
+- Test one change at a time, and record each result here, also when it fails.
+- Give each option the same amount of text for the model. Otherwise larger chunks look better only because they contain more text.
+- Run the 24 old questions and the 100 names again before a change stays. They must not become clearly worse.
+- A hosted reranker or embedding model receives book text. Before a new company receives it, the user must agree.
+- After a change stays, process the existing books again. The user starts this, because it costs money.
+
+Search finds passages, but it does not understand a full book. The [summaries](#7-summaries-r2) solve that, in step 7.4 of the roadmap.
+
+### Other techniques
+
 | Technique | Decision | Consider it when |
 |---|---|---|
 | Claim check (a second model call compares each claim with its cited passage) | Later | New test questions show claims that their cited page does not support |
-| Reranking | Later | The correct passage is in the top 20, but often not in the top 8 |
-| LongRAG (larger passages) | Later | Answers often miss context, also with the chunks before and after |
+| LongRAG (very large passages) | Later | Answers often miss context, also with the larger text from step 3 |
 | RAPTOR (summary tree) | Later | Chapter summaries fail on questions across many chapters |
 | Long-context model | Selective | One chapter must be read in full |
 | OCR | Later | You need scanned books |
@@ -317,6 +376,7 @@ cd backend && .venv/bin/python -m evaluation.answers
 
 | Decision | Recommendation | Needed by |
 |---|---|---|
+| Reranker and open embedding model | Compare current models, prices, and data rules first | Steps 4 and 5 of the improvement plan |
 | Summary model | The cheapest model that passes the 10 questions for R2 | R2 |
 
-**Next step:** Phase 6, reliability and backups. Phase 7 then builds the Books workspace, and R2 is a part of it.
+**Next step:** finish Phase 6. Phase 7 then starts with the [improvement plan](#improvement-plan-phase-7). R2 is its last step.

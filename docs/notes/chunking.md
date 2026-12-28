@@ -400,7 +400,7 @@ Some rows from Chroma, with 5 results and `text-embedding-3-large`:
 | Saves the chunks, and starts the embedding | [`services/knowledge/ingestion.py`](../../backend/app/services/knowledge/ingestion.py) |
 | The test questions | [`evaluation/questions.json`](../../backend/evaluation/questions.json) |
 
-**Method:** structure first, then lines. Athena finds the chapters. Inside a chapter, it adds line after line up to 2,600 characters. Then it repeats up to 400 characters in the next chunk.
+**Method:** structure first, then paragraphs. Athena finds the chapters, headings, and paragraphs. Each heading starts a new chunk. A chunk gets paragraphs up to 2,600 characters. If the topic continues, short last paragraphs (up to 400 characters) are repeated in the next chunk.
 
 | Choice | Reason |
 |---|---|
@@ -408,11 +408,11 @@ Some rows from Chroma, with 5 results and `text-embedding-3-large`:
 | Characters, not tokens | Needs no tokenizer |
 | 400 characters of overlap | About 15%. A sentence at a boundary stays complete |
 | Never across a chapter | A chunk has one title, and a search can use one chapter |
-| Lines, not paragraphs | A PDF often does not show where a paragraph ends |
+| Paragraphs from the position of the lines | A PDF does not mark paragraphs, but a gap, an indent, or a short line shows them |
 | Chapters from bookmarks, then from large text | Most books have bookmarks |
 | A separate process | A damaged PDF cannot stop Athena |
 
-**Result:** three books gave 786 chunks. The correct page was in the first 5 results for 21 of 24 questions.
+**Result before paragraphs and headings were used:** three books gave 786 chunks. The correct page was in the first 5 results for 21 of 24 questions.
 
 **Known limits:**
 
@@ -420,7 +420,9 @@ Some rows from Chroma, with 5 results and `text-embedding-3-large`:
 - It cannot read scanned pages.
 - It did not test other chunk sizes. 2,600 is a start value, not a measured best value.
 
-**Ideas for later, not decisions:** put the book and chapter title in front of the text before the embedding. This is free, and the 24 questions can show if it helps.
+**Parent and child:** the search uses small parts of up to 800 characters. The AI model gets the full chunk that a part comes from.
+
+**Context:** the first line of each chunk is "Book > Chapter > Topic". The embedding and the keyword search both use it.
 
 ## 16. Sources
 

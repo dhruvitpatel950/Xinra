@@ -2,7 +2,7 @@
 
 How to build an API with FastAPI, which parts matter, and when to use each part.
 
-**Checked on 2026-12-26** against the official docs and the versions in Athena: `fastapi` 0.168.4, `starlette` 1.11.2, and `uvicorn` 0.58.0. All Python examples were run. They build on each other, so run them from top to bottom.
+**Checked on 2026-12-26** against the official docs and the versions in Athena at that time: `fastapi` 0.168.4, `starlette` 1.11.2, and `uvicorn` 0.58.0. All Python examples were run. They build on each other, so run them from top to bottom.
 
 **How to use this note:** start with [section 1](#1-which-part-do-i-need) to find the right part. Then read only that section. FastAPI uses Pydantic everywhere, so read the [Pydantic notes](pydantic.md) first.
 
@@ -728,7 +728,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 - **Do not publish the app without HTTPS.** Put a proxy such as Caddy or Nginx in front of it.
 - For SSE behind Nginx, turn off buffering. Otherwise the text arrives all at once. FastAPI sends the header `X-Accel-Buffering: no` for you.
 - In Docker, start with one process. Add more only when one is not enough.
-- Lock the version: `fastapi==0.168.4`. FastAPI is still at 0.x, so an update from 0.168 to 0.169 can break things.
+- Lock the version, for example `fastapi==0.168.4`. FastAPI is still at 0.x, so an update from 0.168 to 0.169 can break things.
 
 ## 20. Common mistakes
 

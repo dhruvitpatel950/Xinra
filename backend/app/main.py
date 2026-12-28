@@ -13,6 +13,7 @@ from app.adapters.files import FileStorageError
 from app.adapters.search_index import SearchIndexError
 from app.api import auth, chat, conversations, costs, documents
 from app.core.security import WebApp, reject_foreign_origin
+from app.mcp_server.server import LoginToken, server
 from app.services.knowledge import ingestion
 
 WEB_FILES = Path(__file__).parents[2] / "frontend" / "dist"
@@ -35,6 +36,8 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 app.include_router(auth.router)
 for module in (chat, conversations, costs, documents):
     app.include_router(module.router, dependencies=[Depends(auth.current_user)])
+# The dependencies above do not protect MCP tools, so this needs its own login check.
+app.mcp(auth=LoginToken()).mount(server)
 
 
 @app.exception_handler(SQLAlchemyError)

@@ -63,7 +63,7 @@ def test_answers_with_a_checked_source(client, db, monkeypatch):
     assert others[-1] == ("message_completed", {})
     assert [m.get("type") for m in requests[1][0]] == [None, "reasoning", "function_call", "function_call_output"]
     [output] = outputs(requests[:2])
-    assert output.startswith("[S1] book.pdf, chapter: Cats\nCats") and "page" not in output
+    assert output.startswith("[S1] book.pdf, chapter: Cats\nbook > Cats\nCats") and "page" not in output
 
     saved = client.get(f"/api/v1/conversations/{started['conversation_id']}").json()["messages"][1]
     assert saved["sources"] == [source]

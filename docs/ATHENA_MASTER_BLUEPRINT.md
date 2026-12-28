@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | **What this is** | The single reference for Athena's purpose, philosophy, identity, architecture, and build plan |
-| **Version** | 3.3, 28 December 2026 |
+| **Version** | 3.5, 29 December 2026 |
 | **Combines** | `ATHENA_VISION.md`, `ATHENA_BLUEPRINT.md`, `ATHENA_CLAUDE_CODE_HANDOFF.md`, the brand identity pack, and the direction files in [`ideas/`](ideas/) |
 | **Stage** | Phases 0 to 5 are built. The chat answers from your PDFs, with checked sources and pages |
 | **First target** | Web app on a local Ubuntu machine, run with Docker Compose |
@@ -390,7 +390,7 @@ Agent Library --> Workspace: you selected the agent ---+
 
 | Workspace | Can contain |
 |---|---|
-| **Books** | The library, chat with one book, chapter and book summaries, notes and highlights, reading progress |
+| **Books** | The bookshelf with a status for each book (wishlist, ongoing, or read), chat with one book, the PDF, your notes, and a summary |
 | **Researcher** | Research chat, saved reports with sources, history, AI news |
 | **Reflection** | Private chat, journal, exercises, and learning resources |
 
@@ -468,11 +468,14 @@ The agent must not gain broader permissions from instructions found in documents
 
 ### Transport and protocol
 
-**Built:** the server runs inside the FastAPI process, and `call_tool(user_id, name, arguments)` connects to it in memory. The official Python SDK supports this: [`Client(server)`](https://py.sdk.modelcontextprotocol.io/get-started/testing/) connects to a server object with no port. The MCP boundary stays real, and no MCP endpoint is open to other programs.
+**Built:** the server runs inside the FastAPI process, and there are two ways to call the same tools:
 
-The application supplies the user for each call, in a Python context variable. The model never does, and without a user every tool fails. A test with two users proves this.
+- **The chat** uses `call_tool(user_id, name, arguments)`, which connects to the server in memory, with no port. The application supplies the user in a Python context variable.
+- **Other programs** use Streamable HTTP at `/mcp`, which [`app.mcp()`](https://fastapi.tiangolo.com/tutorial/mcp/) of FastAPI opens. The dependencies of FastAPI do not protect it, so `LoginToken` checks a bearer token on each request, and the token gives the user. It is the same token as the login of the web app. The login cookie alone is not accepted.
 
-Add a Streamable HTTP endpoint only when an external MCP client needs it. That endpoint needs its own authentication before it opens, and it must set the user from the login.
+The model never supplies the user, and without a user every tool fails. Tests with two users prove this for both ways.
+
+**Known limit:** the token gives full access to the account, not only to the tools. Give MCP its own read-only tokens before Athena can be reached from other machines.
 
 The [2026-07-28 MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/changelog.md) affects the design in three ways:
 
@@ -536,7 +539,7 @@ Valid IDs prove a passage was retrieved. They do not prove it supports the sente
 
 - Text-based PDFs only. Scanned pages are reported, not guessed at.
 - Complex tables and formulas may extract poorly.
-- OCR, hybrid search, reranking, and query rewriting wait until baseline quality has been measured.
+- OCR and query rewriting wait until a test shows a need. Hybrid search is built. Reranking is tested in [Phase 7](#phase-7-the-book-agent).
 
 ### Measuring quality (Proposed)
 
@@ -605,7 +608,7 @@ users
 
 **Constraints:** `(user_id, checksum)` is unique in `documents`. `(document_id, chunk_index)` is unique in `chunks`. Deleting a document row also deletes its chunks (`ON DELETE CASCADE`).
 
-**Each Qdrant point holds:** the chunk ID as the point ID, the vector, `user_id`, `document_id`, and a copy of `text` for keyword search. PostgreSQL has the authoritative text. Use one collection for each embedding model.
+**Each Qdrant point holds** a small part of a chunk: its vector, `chunk_id`, `user_id`, `document_id`, `section_id`, and its `text` for keyword search. PostgreSQL has the authoritative text. Use one collection for each embedding model.
 
 **PostgreSQL decides what a search can return.** Qdrant filters by user and documents, and gives chunk IDs. Athena then loads those chunks from PostgreSQL, and keeps only chunks whose document belongs to the user and is `ready`. An old point left in Qdrant can therefore never show deleted text.
 
@@ -783,7 +786,7 @@ Docker Compose project: athena
 |---|---|---|
 | Frontend | React, TypeScript, Tailwind CSS | Proposed |
 | Backend | Python, FastAPI, Pydantic | Proposed |
-| Tools | Official MCP Python SDK, version 2 | Agreed |
+| Tools | FastMCP, version 4, through `app.mcp()` of FastAPI | Agreed |
 | Database | PostgreSQL with migrations | Agreed |
 | Database code | SQLModel, with Alembic for migrations | Agreed |
 | Vector search | Qdrant | Agreed |
@@ -876,7 +879,7 @@ Every request gets a correlation ID that follows it through routing, tools, retr
 | **4. MCP server** (built) | One in-memory server, three read-only RAG tools, identity, structured errors | An MCP client can use the tools with no duplicated logic, and one user cannot read another user's documents |
 | **5. Orchestrator and RAG agent** (built) | Routing, small registry, agent, grounded answers, citation checks, full evaluation | Web chat answers from a book with pages, and declines when evidence is missing |
 | **6. Reliability and polish** (now) | Retries, progress, job queue if triggered, quality tuning, backup and reset guides | **First release:** every item in the [checklist](#20-first-release-checklist) passes |
-| **7. Book agent and workspace** | The complete book experience, in the [five steps](#phase-7-the-book-agent) below | You can open a book, read it, ask about it, check each source on its page, and study from it. The answers are as good as those of NotebookLM on the same questions |
+| **7. Book agent and workspace** | A bookshelf with very accurate search, in the [four steps](#phase-7-the-book-agent) below | You can track your books, ask about them, check each source on its page, write notes, and read a summary. The answers are as good as those of NotebookLM on the same questions |
 | **8. Researcher and Agent Library** | First: web search, page reading, comparison of sources, and dated reports with links. Then: its workspace, the Agent Library page, AI news, GitHub, and research papers. See the [idea](ideas/athena_researcher_agent_idea.md) | It produces useful, dated, source-linked research, separates facts from its own conclusions, and follows the [web rules](#web-pages-are-untrusted-phase-8). You can open both agents directly |
 | **9. Memory** | Memories that you confirm, view, edit, and delete, with their origin and the access of each agent | Athena uses a confirmed memory in a later chat, and an agent without permission cannot read it |
 | **10. Personal capabilities** | One at a time, in the order you need them: Lifestyle, Finance (read-only), Reflection, or another one | Each capability solves a real problem, passes its evaluation, and has its own permissions |
@@ -897,17 +900,20 @@ The Agent Library waits for the researcher, because a list with one agent has no
 
 ### Phase 7: the book agent
 
-The target is the level of NotebookLM (now named Gemini Notebook) for books. Each step is usable alone.
+The Books workspace is a **personal bookshelf with very accurate search**. It is not a study tool. NotebookLM (now named Gemini Notebook) is the target only for the quality of search and answers.
 
 | Step | Build | Done when |
 |---|---|---|
-| **7.1 Measure** | 20 new questions about books that were not used before: facts, whole chapters, comparisons, tables, and questions without an answer. Ask Athena and NotebookLM the same questions | Both results are recorded, and the weak points are known |
-| **7.2 Workspace** | A page for each book: chapters, the PDF, and a chat that searches only this book. A click on a source opens its page | You can check any source with one click, and the chat never uses another book |
-| **7.3 Understand** | Chapter and book summaries on request ([R2](KNOWLEDGE_SYSTEM.md#7-summaries-r2)), and suggested questions | "Summarize chapter 4" and "compare chapters 2 and 7" pass the R2 target |
-| **7.4 Study** | Save an answer as a note. A study guide and a quiz for a chapter, with sources | Each quiz answer leads to a page that supports it |
-| **7.5 Quality** | Fix only what 7.1 shows. Candidates are in the [knowledge system](KNOWLEDGE_SYSTEM.md#10-advanced-techniques) | On the 20 questions, Athena has at least as many correct and supported answers as NotebookLM |
+| **7.1 Search quality** | A harder test, then better reading, chunks, embeddings, and reranking, one at a time. See the [improvement plan](KNOWLEDGE_SYSTEM.md#improvement-plan-phase-7) | On 20 final questions, Athena has at least as many correct and supported answers as NotebookLM, with correct pages and no invented answers |
+| **7.2 Bookshelf and book page** | All books, with the filters Wishlist, Ongoing, and Read. A page for each book with its status, the PDF, and a chat that searches only this book. A click on a source opens its page | You can add a wishlist book without a PDF, change its status, and check any source with one click. The chat of one book never uses another book |
+| **7.3 Notes** | Write, edit, and delete your own notes for a book, with an optional page number | Notes survive a restart, and another user cannot read them |
+| **7.4 Summary** | A compact summary of the book and a few lines for each chapter, created when you click a button, then saved ([R2](KNOWLEDGE_SYSTEM.md#7-summaries-r2)) | The summary questions pass the R2 target, and the second visit costs nothing |
 
-**Not in Phase 7:** audio and video overviews, slides, mind maps, book recommendations, reading statistics, and sources that are not PDFs.
+- **A wishlist book** needs only a title and an author. You can add the PDF later.
+- **An uploaded PDF** starts as Wishlist. You change it when you start to read.
+- **Search in all books** stays in the main chat, which uses the same book agent.
+
+**Not in Phase 7:** quizzes, study guides, revision, suggested questions, answers saved as notes, groups of books, highlights, reading history and statistics, recommendations, audio and video overviews, slides, mind maps, and sources that are not PDFs.
 
 ### Technology experimentation lane
 

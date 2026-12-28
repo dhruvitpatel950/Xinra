@@ -63,9 +63,32 @@ def test_finds_exact_words_when_the_meaning_does_not_help(client, db, monkeypatc
     monkeypatch.setattr(openai_embeddings, "embed", same_vector)
     [vector] = asyncio.run(embed_and_save_cost(1, [query]))
     words = search_index.models.TextQuery(text=query)
-    best = search_index.client.query_points("athena-test", query=words, using="text").points[0].id
+    points = search_index.client.query_points("athena-test", query=words, using="text").points
+    [best, *_] = search_index.chunk_ids(points)
     assert best in search_index.find(vector, query, user_id=1)
     assert db.scalar(select(Chunk.page_start).where(Chunk.id == best)) == page
+
+
+def test_searches_small_parts_and_returns_the_chunk_once(client, db):
+    lines = [(10, f"Zebra number {n} walks to the river and drinks some water today.") for n in range(24)]
+    process(client, make_pdf([lines]))
+    [chunk] = db.scalars(select(Chunk.text)).all()
+
+    assert points() > 1
+    [found] = asyncio.run(search.find(1, "zebra"))
+    assert found.text == chunk
+
+
+def test_finds_a_book_from_before_the_parts(client, db):
+    process(client, BOOK)
+    chunk = db.execute(select(Chunk.id, Chunk.document_id).where(Chunk.page_start == 1)).one()
+    [vector] = asyncio.run(embed_and_save_cost(1, ["cats"]))
+    search_index.delete(chunk.document_id)
+    payload = {"user_id": 1, "document_id": chunk.document_id, "text": "cats"}
+    point = search_index.models.PointStruct(id=chunk.id, vector=vector, payload=payload)
+    search_index.client.upsert("athena-test", [point], wait=True)
+
+    assert find("cats") == [1]
 
 
 def test_finds_only_ready_documents_of_the_user(client, db):

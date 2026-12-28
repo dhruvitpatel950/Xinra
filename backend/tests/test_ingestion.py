@@ -72,7 +72,7 @@ def test_reads_a_book_into_chapters_and_chunks(client, db):
         .order_by(Chunk.chunk_index)
     ).all()
     assert chunks == [(0, 1, 1, None), (1, 2, 3, "Loops"), (2, 4, 4, "Lists")]
-    assert db.scalar(select(Chunk.text).where(Chunk.chunk_index == 2)).startswith("Lists\nThis is")
+    assert db.scalar(select(Chunk.text).where(Chunk.chunk_index == 2)).startswith("book > Lists\nLists\nThis is")
 
     client.delete(f"{DOCUMENTS}/{document['id']}")
     assert db.execute(select(Section.id).union(select(Chunk.id))).all() == []
@@ -145,28 +145,133 @@ def test_outline_with_parts_gives_the_chapters_inside():
     assert extract._outline(Pdf()) == [("Preface", 1), ("Part I", 2), ("One", 3), ("Index", 9)]
 
 
-def test_chunks_overlap_and_keep_pages_and_chapters():
-    pages = ["\n".join(f"page {n} line {i} " + "x" * 80 for i in range(40)) for n in range(1, 4)]
-    chunks = extract.chunk(pages, [3])
+def line(text, top, left=77, right=530, size=17, bold=False):
+    return extract.Line(text, size, bold, left, right, top, top)
+
+
+def test_lines_become_headings_and_paragraphs():
+    pages = [
+        [
+            line("1.1 An apple can", 100, size=19, bold=True),
+            line("change everything", 120, size=19, bold=True),
+            line("A man saw an apple fall and", 150),
+            line("asked why.", 170, right=150),
+            line("The next idea starts here. It", 190),
+            line("needs time\ufffe", 210),
+        ],
+        [
+            line("consuming work.", 100),
+            line("A paragraph with an indent and no", 120, left=90),
+            line("space above it.", 140, right=200),
+            line("1. First", 160, right=140),
+            line("time for consuming", 200, right=200),
+        ],
+    ]
+
+    assert [(b.text, b.page_start, b.page_end, b.heading) for b in extract.blocks(pages, [])] == [
+        ("1.1 An apple can change everything", 1, 1, True),
+        ("A man saw an apple fall and asked why.", 1, 1, False),
+        ("The next idea starts here. It needs time-consuming work.", 1, 2, False),
+        ("A paragraph with an indent and no space above it.", 2, 2, False),
+        ("1. First", 2, 2, False),
+        ("time for consuming", 2, 2, False),
+    ]
+
+
+def test_large_first_letter_is_not_a_heading():
+    page = [line("T", 100, right=95, size=50), line("he story starts here and goes on", 100), line("to the end.", 120)]
+
+    assert not any(block.heading for block in extract.blocks([page], []))
+
+
+def test_page_numbers_and_headers_are_removed():
+    pages = [
+        [line(f"{n} My Book", 40), line("CHAPTER 1", 60, size=24), line(f"Text {n}.", 100 + n), line(str(n), 700)]
+        for n in range(1, 4)
+    ]
+    pages.append([line("1933.", 100), line("It ended.", 120)])  # a number that belongs to the text
+
+    text = "\n".join(block.text for block in extract.blocks(pages, []))
+    assert "My Book" not in text and text.count("CHAPTER 1") == 3
+    assert text.endswith("Text 3. 1933. It ended.")
+
+
+def test_word_at_the_end_of_a_line_is_repaired():
+    words = {"time", "consuming", "exam", "decision"}
+
+    repaired = extract._join_words("time\ufffeconsuming exam\ufffe ple deci\ufffesion", words)
+    assert repaired == "time-consuming example decision"
+
+
+def test_chunks_follow_headings_and_chapters():
+    def text(page, name, size):
+        return extract.Block(f"{name} " + "x" * size, page, page)
+
+    parts = [text(1, "a", 1500), text(1, "b", 300), text(2, "c", 1500)]
+    title = extract.Block("Title", 3, 3, heading=True)
+    chunks = extract.chunk([*parts, title, text(3, "d", 10), title, text(3, "e", 10), text(4, "f", 10)], [4])
 
     assert all(len(chunk["text"]) <= extract.CHUNK_CHARS for chunk in chunks)
-    assert {(chunk["section"], chunk["page_end"] == 3) for chunk in chunks} == {(None, False), (0, True)}
-    first, second = chunks[0]["text"].splitlines(), chunks[1]["text"].splitlines()
-    assert 0 < len("\n".join(set(first) & set(second))) <= extract.OVERLAP_CHARS
-    assert {line for chunk in chunks for line in chunk["text"].splitlines()} == set("\n".join(pages).splitlines())
-    for chunk in chunks:
-        assert f"page {chunk['page_start']} " in chunk["text"].splitlines()[0]
-        assert f"page {chunk['page_end']} " in chunk["text"].splitlines()[-1]
+    # The second chunk repeats the short paragraph "b".
+    assert [[part[0] for part in chunk["text"].splitlines()] for chunk in chunks] == [
+        ["a", "b"], ["b", "c"], ["T", "d"], ["T", "e"], ["f"],
+    ]
+    assert [(c["section"], c["page_start"], c["page_end"]) for c in chunks] == [
+        (None, 1, 1), (None, 1, 2), (None, 3, 3), (None, 3, 3), (0, 4, 4),
+    ]
 
 
-def test_very_long_line_is_split():
-    chunks = extract.chunk(["x" * 6000], [])
+def test_chunk_keeps_the_headings_that_it_belongs_to():
+    def heading(text, size, page=1):
+        return extract.Block(text, page, page, True, size)
 
-    assert [len(chunk["text"]) for chunk in chunks] == [2600, 2600, 800]
+    text = extract.Block("Text.", 1, 1)
+    blocks = [
+        heading("CHAPTER 8", 24), heading("DEEP DIVING", 34), text,
+        heading("8.6 Farmers", 19), text, heading("Land Holding:", 19.1), text, heading("Markets:", 19), text,
+        heading("8.7 Punjab", 19), text,
+        extract.Block("Text without a heading.", 2, 2),
+    ]
+
+    assert [chunk["topics"] for chunk in extract.chunk(blocks, [1, 2])] == [
+        ["DEEP DIVING"],
+        ["DEEP DIVING", "8.6 Farmers"],
+        ["DEEP DIVING", "8.6 Farmers", "Land Holding:"],
+        ["DEEP DIVING", "8.6 Farmers", "Markets:"],
+        ["DEEP DIVING", "8.7 Punjab"],
+        [],
+    ]
+
+
+def test_parts_keep_the_path_and_all_text():
+    text = "\n".join(["Book > Topic", "Heading", "One sentence. " * 80, "word " * 30, "x" * 1000])
+    parts = [part.partition("\n") for part in ingestion._parts(text)]
+
+    assert {path for path, *_ in parts} == {"Book > Topic"}
+    assert all(0 < len(body) <= ingestion.PART_CHARS for *_, body in parts)
+    assert "".join("".join(body.split()) for *_, body in parts) == "".join(text.partition("\n")[2].split())
+
+
+def test_path_shows_book_chapter_and_topic_once():
+    path = ingestion._path("my-good_book.pdf", "8. Deep Diving", ["DEEP DIVING", "8.6 Farmers"])
+
+    assert path == "my good book > 8. Deep Diving > 8.6 Farmers"
+    assert ingestion._path("book.pdf", "", []) == "book"
+    assert len(ingestion._path("book.pdf", "x" * 9000, [])) == 500
+
+
+def test_long_paragraph_is_split_at_words():
+    sentence = "A short sentence. "
+    for text in (sentence * 300, "word " * 1000, "x" * 6000):
+        chunks = extract.chunk([extract.Block(text.strip(), 1, 1)], [])
+
+        assert all(len(chunk["text"]) <= extract.CHUNK_CHARS for chunk in chunks)
+        assert "".join("".join(c["text"].split()) for c in chunks) == "".join(text.split())
+        assert all(chunk["text"][-1] in ".dx" for chunk in chunks)
 
 
 def test_text_is_safe_to_store():
-    assert extract._clean("con\ufffe\r\ntrol\0 \ud800a\r\nb") == "control a\nb"
+    assert extract._clean("control\0 \ud800a") == "control a"
 
 
 @pytest.mark.parametrize(

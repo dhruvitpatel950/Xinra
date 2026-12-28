@@ -86,9 +86,9 @@ def rank(parts: list[dict], document_id: int, chunks) -> int | None:
 
 async def vector_only(vector: list[float]):
     points = search_index.client.query_points(
-        search_index.COLLECTION, query=vector, limit=20, with_payload=False
+        search_index.COLLECTION, query=vector, limit=search_index.CANDIDATES, with_payload=["chunk_id"]
     ).points
-    return await search.load(USER, [point.id for point in points])
+    return (await search.load(USER, search_index.chunk_ids(points)))[:20]
 
 
 async def test_questions(data: dict, ids: dict[str, int]) -> None:

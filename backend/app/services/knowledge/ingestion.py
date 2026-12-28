@@ -1,7 +1,9 @@
 import asyncio
 import json
 import logging
+import re
 import sys
+from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from anyio.to_thread import run_sync
@@ -12,12 +14,14 @@ from app.adapters.database import Chunk, Document, Section
 from app.adapters.openai_chat import ModelError
 from app.adapters.openai_embeddings import MAX_TEXTS
 from app.services.knowledge.embedding import embed
+from app.services.knowledge.extract import split
 
 logger = logging.getLogger(__name__)
 
 TIME_LIMIT_SECONDS = 600
 MAX_ATTEMPTS = 3
 RETRY_SECONDS = 30
+PART_CHARS = 800  # about 200 tokens, small enough for one idea
 UNREADABLE = "Athena could not read this PDF."
 
 _new_work = asyncio.Event()
@@ -124,6 +128,10 @@ async def _save(document_id: int, result: dict) -> list[Chunk]:
         for index, chunk in enumerate(result["chunks"]):
             section = chunk.pop("section")
             section_id = None if section is None else sections[section].id
+            title = "" if section is None else sections[section].title
+            path = _path(document.original_filename, title, chunk.pop("topics"))
+            # shortcut: the path is a part of the text, give it a column when a book can be renamed
+            chunk["text"] = f"{path}\n{chunk['text']}"
             chunks.append(
                 Chunk(document_id=document_id, section_id=section_id, chunk_index=index, **chunk)
             )
@@ -132,11 +140,32 @@ async def _save(document_id: int, result: dict) -> list[Chunk]:
     return chunks
 
 
+def _path(filename: str, chapter: str, topics: list[str]) -> str:
+    """Return "Book > Chapter > Topic", so a passage is clear without the text around it."""
+    book = re.sub(r"[-_\s]+", " ", Path(filename).stem).strip()
+    # The heading of a chapter often repeats its title.
+    topics = [topic for topic in topics if topic.lower() not in chapter.lower()]
+    return " > ".join(part for part in [book, chapter, *topics] if part)[:500]
+
+
+def _parts(text: str) -> list[str]:
+    """Split a chunk into small parts for the search. Each part keeps the path of the chunk."""
+    path, _, body = text.partition("\n")
+    parts = [""]
+    for paragraph in body.split("\n"):
+        for piece in split(paragraph, PART_CHARS):
+            if len(parts[-1]) + len(piece) + 1 > PART_CHARS:
+                parts.append("")
+            parts[-1] += "\n" * bool(parts[-1]) + piece
+    return [f"{path}\n{part}" for part in parts if part]
+
+
 async def _index(document: Document, chunks: list[Chunk]) -> None:
     await run_sync(search_index.delete, document.id)  # the points of an earlier attempt
-    for start in range(0, len(chunks), MAX_TEXTS):
-        batch = chunks[start : start + MAX_TEXTS]
-        vectors = await embed(document.user_id, [chunk.text for chunk in batch])
+    parts = [(chunk, part) for chunk in chunks for part in _parts(chunk.text)]
+    for start in range(0, len(parts), MAX_TEXTS):
+        batch = parts[start : start + MAX_TEXTS]
+        vectors = await embed(document.user_id, [part for _, part in batch])
         await run_sync(search_index.save, document.user_id, batch, vectors)
 
 

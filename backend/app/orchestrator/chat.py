@@ -112,7 +112,7 @@ async def answer(turn: conversations.Turn, user: User) -> AsyncIterator[tuple[st
             "type": "function",
             "name": tool.name,
             "description": tool.description,
-            "parameters": tool.input_schema,
+            "parameters": tool.parameters,
             "strict": False,  # strict tools cannot have optional arguments
         }
         for tool in await server.list_tools()

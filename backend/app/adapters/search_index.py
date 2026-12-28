@@ -1,6 +1,11 @@
-"""The search index in Qdrant. It can be built again from the chunks in PostgreSQL."""
+"""The search index in Qdrant. It can be built again from the chunks in PostgreSQL.
+
+The index holds small parts, because a small text has a clearer meaning. A search returns the
+chunks that the parts come from, because the model needs the text around them.
+"""
 
 from collections.abc import Sequence
+from uuid import uuid4
 
 from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import ApiException
@@ -10,7 +15,7 @@ from app.adapters.openai_embeddings import DIMENSIONS, MODEL
 from app.core.config import settings
 
 COLLECTION = MODEL  # vectors of different models cannot be compared
-CANDIDATES = 20  # from each of the two searches
+CANDIDATES = 50  # parts from each of the two searches. One chunk can have several.
 
 # Everything that Qdrant raises when it is down or refuses a request.
 SearchIndexError = ApiException
@@ -42,21 +47,22 @@ def prepare() -> None:
         client.create_payload_index(COLLECTION, field, number, wait=True)
 
 
-def save(user_id: int, chunks: Sequence[Chunk], vectors: list[list[float]]) -> None:
+def save(user_id: int, parts: Sequence[tuple[Chunk, str]], vectors: list[list[float]]) -> None:
     client.upsert(
         COLLECTION,
         [
             models.PointStruct(
-                id=chunk.id,
+                id=str(uuid4()),
                 vector=vector,
                 payload={
                     "user_id": user_id,
                     "document_id": chunk.document_id,
                     "section_id": chunk.section_id,
-                    "text": chunk.text,
+                    "chunk_id": chunk.id,
+                    "text": text,
                 },
             )
-            for chunk, vector in zip(chunks, vectors, strict=True)
+            for (chunk, text), vector in zip(parts, vectors, strict=True)
         ],
         wait=True,
     )
@@ -87,9 +93,15 @@ def find(vector: list[float], words: str, **fields: int) -> list[int]:
         ],
         query=models.RrfQuery(rrf=models.Rrf()),
         limit=2 * CANDIDATES,
-        with_payload=False,
+        with_payload=["chunk_id"],
     )
-    return [point.id for point in found.points]
+    return chunk_ids(found.points)
+
+
+def chunk_ids(points: Sequence[models.ScoredPoint]) -> list[int]:
+    """Return the chunk of each part, without repeats. The best part decides the position."""
+    # Before 29 December 2026, a point was a full chunk and had its ID.
+    return list(dict.fromkeys(point.payload.get("chunk_id", point.id) for point in points))
 
 
 def _where(**fields: int) -> models.Filter:

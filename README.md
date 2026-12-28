@@ -97,6 +97,22 @@ When a PDF is ready, ask about it in the chat, for example "What does my statist
 - Athena checks that each source is a passage that it really found. It cannot check that the passage supports the sentence, so open the page for important facts.
 - Athena sees a few passages, not the full book. It cannot summarize a chapter or a book yet.
 
+## Use Athena from another AI app
+
+Another program on this machine, such as Claude Code, can list and search your PDFs through MCP at **http://localhost:8000/mcp**. It can only read. It needs a login token:
+
+```bash
+read -rp "Username: " NAME; read -rsp "Password: " PASSWORD; echo
+TOKEN=$(curl -s -o /dev/null -c - http://localhost:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d @- <<< "{\"login\": \"$NAME\", \"password\": \"$PASSWORD\"}" | awk '/athena_login/ {print $NF}')
+claude mcp add --transport http athena http://localhost:8000/mcp --header "Authorization: Bearer $TOKEN"
+```
+
+- If your password contains `"` or `\`, put a `\` before that character.
+- The token works for 30 days. **Keep it secret:** it gives the same access to Athena as your password login, and Claude Code saves it in its settings.
+- The passages that the other app finds go to the AI provider of that app.
+
 ## See the cost
 
 Open **Costs** in the sidebar, or go to **http://localhost:8000/dashboard**. It shows two amounts, in total and for each day:
@@ -176,7 +192,7 @@ After the first release: a complete workspace for your books, then a researcher.
 | Part | Now | Planned |
 |---|---|---|
 | Web page | React, TypeScript, Tailwind CSS | |
-| Backend | Python, FastAPI, MCP Python SDK | |
+| Backend | Python, FastAPI, FastMCP | |
 | AI model | GLM-5.3 Flash from Together AI, or OpenAI. OpenAI embeddings | |
 | Storage | PostgreSQL, RustFS, Qdrant | |
 | Runtime | Docker Compose | |

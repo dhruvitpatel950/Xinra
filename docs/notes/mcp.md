@@ -2,7 +2,7 @@
 
 What the Model Context Protocol is, how to write a server and a client in Python, and how to keep them safe.
 
-**Checked on 2026-12-26** against the official docs and the version in Athena: Python SDK `mcp` 2.4.1, with protocol version `2026-07-28`. The `python` examples were run. They build on each other, so run them from top to bottom. The examples that start a server or show a configuration are marked with **Not one script**. A stdio server, and an HTTP server with a token inside FastAPI, were run separately. The commands for the Inspector and for Claude were not run.
+**Checked on 2026-12-26** against the official docs and the version in Athena at that time: Python SDK `mcp` 2.4.1, with protocol version `2026-07-28`. The `python` examples were run. They build on each other, so run them from top to bottom. The examples that start a server or show a configuration are marked with **Not one script**. A stdio server, and an HTTP server with a token inside FastAPI, were run separately. The commands for the Inspector and for Claude were not run.
 
 **How to use this note:** start with [section 1](#1-which-part-do-i-need) to find the right part. Then read only that section. The SDK uses type hints and Pydantic, so the [Pydantic notes](pydantic.md) help.
 
@@ -580,7 +580,7 @@ claude mcp add library -- uv run --with "mcp[cli]" mcp run /full/path/server.py
 
 Use full paths. The host does not know your current folder or your environment variables.
 
-**Inside FastAPI.** Not one script:
+**Inside FastAPI.** From version 0.169, FastAPI can do this for you with [`app.mcp()`](https://fastapi.tiangolo.com/tutorial/mcp/) and the FastMCP library. Athena uses that. With only the SDK (not one script):
 
 ```py
 @asynccontextmanager

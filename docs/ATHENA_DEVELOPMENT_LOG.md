@@ -6,6 +6,54 @@ What was built, why, what failed, and what is still unverified. Git shows the co
 
 ---
 
+## 2026-12-29: Other AI apps can use Athena's tools (`/mcp`)
+
+- **Built:** `app.mcp()` of FastAPI 0.170.1 opens the three read-only tools at `/mcp`. The MCP server now uses FastMCP. The chat still calls it in memory.
+- **Decided:** `/mcp` needs a bearer token, and uses the same tokens as the web login, so the database does not change. FastAPI dependencies do not protect MCP tools.
+- **Learned:** the old server ignored an invented argument such as `user_id`. FastMCP refuses it.
+- **Tested:** all backend tests, and a separate container: no token, a wrong token, only the cookie, an ended login, another website, and a FastMCP client.
+- **Not verified:** a real chat answer with the new version, and a real connection from Claude Code.
+- **Known limit:** the token gives full access to the account. The image is about 80 MB larger.
+
+## 2026-12-29: Reranker tested, not added (Phase 7, search quality)
+
+- **Tested:** four local reranker models with one self-help book and 24 questions. Without a reranker, the correct topic is in the first 3 chunks for all 24. With one, it is not better, and each search takes at least 1 second longer. See the [results](KNOWLEDGE_SYSTEM.md#improvement-plan-phase-7).
+- **Not verified:** a library with several similar books, and questions that the owner writes.
+
+## 2026-12-29: Search small parts, answer from full chunks (Phase 7, search quality)
+
+- **Built:** each chunk is split into parts of up to 800 characters for the search. The model gets the full chunk.
+- **Decided:** the parts exist only in Qdrant, because Athena can make them again from the chunks. The database does not change.
+- **Decided:** chunks stay at 2,600 characters. In the sample book, 66 of 87 topics fit in one chunk. A limit of 4,000 gives 76, but leaves less space for a second search.
+- **Measured:** the sample book has 117 chunks and 342 parts. The embedding input grows by about 14%, because each part repeats the path.
+- **Tested:** all backend tests. Books from before this change stay searchable.
+- **Not verified:** the effect on real questions.
+
+## 2026-12-29: Each chunk shows its book, chapter, and topic (Phase 7, search quality)
+
+- **Built:** the first line of each chunk is "Book > Chapter > Topic". The embedding, the keyword search, and the model all use it.
+- **Decided:** the path is a part of the chunk text, so the database does not change. It needs its own column when a book can be renamed.
+- **Learned:** in a book with numbered headings, a heading without a number belongs to the numbered one before it. "Land Holding:" alone does not say that it is about farmers.
+- **Tested:** all backend tests, and the paths of all 117 chunks of the self-help book, read one by one.
+- **Not verified:** the effect on search and answers.
+
+## 2026-12-29: Chunks follow paragraphs and headings (Phase 7, search quality)
+
+- **Built:** extraction finds headings and paragraphs from the position, size, and font of each line. Each topic starts its own chunk. Page numbers and page headers are removed.
+- **Decided:** use PDFium only. Docling is too heavy for this computer. Self-help books are the example, not programming books.
+- **Failed, then fixed:** the first rule for page headers also removed real text. It now needs the same text at the same height on three pages. A paragraph could also continue into the next chapter, and an old test found this.
+- **Learned:** every hyphen at the end of a line was removed, so "time-consuming" became "timeconsuming", and a search for the correct words could miss it.
+- **Measured** on a self-help book of 118 pages: chunks that start with a small letter went from 48 of 92 to 0 of 117.
+- **Known limits:** programming books get more very small chunks, and code still has no indentation.
+- **Not verified:** other self-help books, and the effect on search and answers.
+
+## 2026-12-29: A simpler plan for the book agent (Phase 7)
+
+- **Decided:** the Books workspace is a personal bookshelf with a status, search, notes, and a summary. No quizzes, study guides, or revision. NotebookLM is the target only for search quality.
+- **Decided:** search quality comes first. Reading, chunks, embeddings, and a reranker are tested one at a time, with 40 new questions. 20 more questions stay unused until the final comparison.
+- **Learned:** a reranker can help two of the three failed questions. The third needs a table that search does not find.
+- **Not built yet:** this entry is only a plan.
+
 ## 2026-12-28: Backup and restore (Phase 6, part 1)
 
 - **Built:** `scripts/backup.sh` saves everything in one file, and `scripts/restore.sh` puts it back.
