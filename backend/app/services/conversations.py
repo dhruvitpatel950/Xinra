@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.orm import selectinload
-from sqlmodel import delete, func, select, update
+from sqlmodel import col, delete, func, select, update
 
 from app.adapters import database
 from app.adapters.database import Conversation, Document, Message
@@ -32,9 +32,15 @@ def _owned(user_id: int, conversation_id: int):
 
 
 async def start_turn(
-    user_id: int, conversation_id: int | None, question: str | None, document_id: int | None = None
+    user_id: int,
+    conversation_id: int | None,
+    question: str | None,
+    document_id: int | None = None,
+    edit: bool = False,
 ) -> Turn:
     """Save the question and an empty answer. Without a question, answer the last one again.
+
+    An edit replaces the last question.
 
     A document ID starts the chat of one book. An existing chat always keeps its own book.
     """
@@ -61,13 +67,17 @@ async def start_turn(
             document_id = row.document_id
 
         in_conversation = Message.conversation_id == conversation_id
-        if question is None:
-            last_question = select(func.max(Message.id)).where(
-                in_conversation, Message.role == "user"
+        if question is None or edit:
+            last_question = (
+                select(func.max(Message.id))
+                .where(in_conversation, Message.role == "user")
+                .scalar_subquery()
             )
-            await session.exec(
-                delete(Message).where(in_conversation, Message.id > last_question.scalar_subquery())
-            )
+            await session.exec(delete(Message).where(in_conversation, Message.id > last_question))
+            if question is not None:
+                await session.exec(
+                    update(Message).where(Message.id == last_question).values(content=question)
+                )
         else:
             session.add(
                 Message(
@@ -117,12 +127,17 @@ async def save_answer(answer_id: int, content: str, complete: bool, sources: lis
         await session.commit()
 
 
-async def list_all(user_id: int) -> Sequence[Conversation]:
-    """Return the conversations, last used first."""
+async def list_all(user_id: int, query: str = "") -> Sequence[Conversation]:
+    """Return the conversations, last used first. A query must be in the title or in a message."""
+    # shortcut: this reads every message of the user, add a text index when the search gets slow
+    in_messages = select(Message.conversation_id).where(
+        col(Message.content).icontains(query, autoescape=True)
+    )
+    matches = col(Conversation.title).icontains(query, autoescape=True) | col(Conversation.id).in_(in_messages)
     async with database.session() as session:
         found = await session.exec(
             select(Conversation)
-            .where(Conversation.user_id == user_id)
+            .where(Conversation.user_id == user_id, *([matches] if query else []))
             .order_by(Conversation.updated_at.desc(), Conversation.id.desc())
         )
         return found.all()
@@ -140,6 +155,17 @@ async def get(user_id: int, conversation_id: int) -> Conversation:
         if not conversation:
             raise NotFound
         return conversation
+
+
+async def change(user_id: int, conversation_id: int, values: dict[str, str | bool]) -> None:
+    """Change the title, or pin the conversation. This does not count as a use."""
+    async with database.session() as session:
+        changed = await session.exec(
+            update(Conversation).where(_owned(user_id, conversation_id)).values(**values)
+        )
+        if not changed.rowcount:
+            raise NotFound
+        await session.commit()
 
 
 async def remove(user_id: int, conversation_id: int) -> None:

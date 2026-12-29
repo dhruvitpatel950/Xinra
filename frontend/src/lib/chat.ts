@@ -1,6 +1,7 @@
 import { api } from './api.ts'
 
 export type Source = {
+  chunk_id?: number | null // empty in old answers
   document_id: number
   document: string
   section: string | null
@@ -10,7 +11,7 @@ export type Source = {
 /** [S1] in the content is the first source. */
 export type Message = { role: 'user' | 'assistant'; content: string; sources?: Source[] }
 /** With a document ID, it is the chat of one book. */
-export type ConversationSummary = { id: number; title: string; document_id: number | null }
+export type ConversationSummary = { id: number; title: string; document_id: number | null; pinned: boolean; updated_at: string }
 export type Conversation = ConversationSummary & {
   messages: (Message & { status: 'complete' | 'incomplete' })[]
 }
@@ -24,25 +25,57 @@ export class ChatError extends Error {
   }
 }
 
-async function request(path: string, method = 'GET'): Promise<Response> {
-  const response = await api(`/api/v1/conversations${path}`, { method }).catch(() => null)
+async function request(path: string, options?: RequestInit): Promise<Response> {
+  const response = await api(`/api/v1/conversations${path}`, options).catch(() => null)
   if (response?.status === 404) throw new ChatError('This chat does not exist.', false)
   if (!response?.ok) throw new ChatError('Xinra is not available. Check that it is running.')
   return response
 }
 
-export const listConversations = async (): Promise<ConversationSummary[]> =>
-  (await request('')).json()
+/** With a query, only the chats that have it in the title or in a message. */
+export const listConversations = async (query = ''): Promise<ConversationSummary[]> =>
+  (await request(query && `?query=${encodeURIComponent(query)}`)).json()
 export const getConversation = async (id: number): Promise<Conversation> =>
   (await request(`/${id}`)).json()
-export const deleteConversation = (id: number) => request(`/${id}`, 'DELETE')
+export const deleteConversation = (id: number) => request(`/${id}`, { method: 'DELETE' })
+export const changeConversation = (id: number, change: { title?: string; pinned?: boolean }) =>
+  request(`/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
+  })
+
+/** Put the chats under headings, by the days of this computer. The order in a group stays. */
+export function groupChats(chats: ConversationSummary[], now = new Date()): [string, ConversationSummary[]][] {
+  const daysAgo = (days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - days)
+  const heading = ({ pinned, updated_at }: ConversationSummary) => {
+    const used = new Date(updated_at)
+    if (pinned) return 'Pinned'
+    if (used >= daysAgo(0)) return 'Today'
+    if (used >= daysAgo(1)) return 'Yesterday'
+    return used >= daysAgo(7) ? 'Last 7 days' : 'Older'
+  }
+  return ['Pinned', 'Today', 'Yesterday', 'Last 7 days', 'Older']
+    .map((name): [string, ConversationSummary[]] => [name, chats.filter((chat) => heading(chat) === name)])
+    .filter(([, chats]) => chats.length > 0)
+}
+
+export const pages = ({ page_start, page_end }: Source) =>
+  page_start === page_end ? `page ${page_start}` : `pages ${page_start}–${page_end}`
+
+/** The answer as text for another program, with its sources. */
+export function copyText(content: string, sources: Source[] = []): string {
+  const text = content.replace(/\[S(\d+)\]/g, (all, n) => (sources[n - 1] ? `[${n}]` : all))
+  const list = sources.map((source, index) => `${index + 1}. ${source.document}, ${pages(source)}`)
+  return list.length ? `${text}\n\nSources\n${list.join('\n')}` : text
+}
 
 /**
  * Send a message, and call a function for each event of the answer.
- * Without an ID, Xinra starts a new conversation. A document ID limits it to one book. Without content, it answers the last question again.
+ * Without an ID, Xinra starts a new conversation. A document ID limits it to one book. Without content, it answers the last question again. An edit replaces the last question.
  */
 export async function streamChat(
-  message: { conversation_id: number | null; content: string | null; document_id?: number },
+  message: { conversation_id: number | null; content: string | null; document_id?: number; edit?: boolean },
   on: {
     started: (conversationId: number) => void
     token: (text: string) => void

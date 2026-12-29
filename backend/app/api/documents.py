@@ -7,6 +7,7 @@ from pydantic import BaseModel, StringConstraints
 
 from app.api.auth import CurrentUser
 from app.services import documents
+from app.services.knowledge import search
 
 # The web page allows 100 MB. The rest is for the other parts of the request.
 MAX_UPLOAD_BYTES = 101 * 1024 * 1024
@@ -37,6 +38,10 @@ class BookChange(BaseModel):
     title: Title = None
     author: Author = None
     reading_status: ReadingStatus = None
+
+
+class Passage(BaseModel):
+    text: str
 
 
 class Section(BaseModel):
@@ -105,6 +110,14 @@ async def read_file(document_id: int, user: CurrentUser) -> StreamingResponse:
         "X-Content-Type-Options": "nosniff",  # never show an uploaded file as a web page
     }
     return StreamingResponse(content, media_type="application/pdf", headers=headers)
+
+
+@router.get("/{document_id}/passages/{chunk_id}")
+async def read_passage(document_id: int, chunk_id: int, user: CurrentUser) -> Passage:
+    try:
+        return Passage(text=await search.passage(user.id, document_id, chunk_id))
+    except documents.NotFound:
+        raise HTTPException(404, "This passage does not exist.") from None
 
 
 @router.patch("/{document_id}")

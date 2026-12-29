@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { ChatError, streamChat } from './chat.ts'
+import { ChatError, type ConversationSummary, copyText, groupChats, streamChat } from './chat.ts'
 
 const realFetch = globalThis.fetch
 afterEach(() => {
@@ -71,4 +71,23 @@ test('reports an answer that ends too early', async () => {
 
 test('reports a rejected request', async () => {
   assert.match((await ask('{}', 5, 422)).error!, /error 422/)
+})
+
+test('groups chats by day, and pinned chats come first', () => {
+  const now = new Date(2026, 11, 29, 0, 30)
+  const chat = (title: string, day: number, hour: number, pinned = false): ConversationSummary => ({
+    id: 1, title, document_id: null, pinned, updated_at: new Date(2026, 11, day, hour).toISOString(),
+  })
+  const chats = [chat('a', 29, 0), chat('b', 28, 23), chat('c', 27, 23), chat('d', 22, 0), chat('e', 21, 23), chat('f', 1, 1, true)]
+  assert.deepEqual(
+    groupChats(chats, now).map(([name, chats]) => [name, ...chats.map(({ title }) => title)]),
+    [['Pinned', 'f'], ['Today', 'a'], ['Yesterday', 'b'], ['Last 7 days', 'c', 'd'], ['Older', 'e']],
+  )
+  assert.deepEqual(groupChats([], now), [])
+})
+
+test('copies an answer with its sources', () => {
+  const source = { document_id: 1, document: 'Habits', section: null, page_start: 4, page_end: 5 }
+  assert.equal(copyText('Small [S1]. Not a source [S2].', [source]), 'Small [1]. Not a source [S2].\n\nSources\n1. Habits, pages 4–5')
+  assert.equal(copyText('Hi'), 'Hi')
 })

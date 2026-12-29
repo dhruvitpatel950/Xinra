@@ -1,5 +1,4 @@
 import { type FormEvent, useState } from 'react'
-import Mark from '../../components/Mark'
 import { logIn, type User } from '../../lib/auth'
 
 const field =
@@ -27,7 +26,7 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
     <main className="flex min-h-dvh items-center justify-center bg-window p-4 text-ink">
       <title>{isNew ? 'Create an account | Xinra' : 'Log in | Xinra'}</title>
       <div className="w-full max-w-[380px] rounded-xl border border-line bg-sheet p-8 shadow-sheet max-md:p-6">
-        <Mark className="-ml-0.5 size-10" />
+        <img src="/owl.svg" alt="" className="-ml-0.5 size-20" />
         <h1 className="title mt-5">{isNew ? 'Create an account' : 'Log in to Xinra'}</h1>
         <p className="mt-2 text-sm leading-6 text-soft">
           {isNew ? 'Xinra becomes your personal assistant.' : 'Your personal assistant.'}

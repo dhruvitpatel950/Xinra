@@ -29,11 +29,14 @@ class ChatRequest(BaseModel):
     conversation_id: int | None = None  # empty: start a new conversation
     document_id: int | None = None  # only for a new conversation: search only this book
     content: Question | None = None  # empty: answer the last question again
+    edit: bool = False  # replace the last question, and answer the new one
 
     @model_validator(mode="after")
     def has_a_question(self):
         if self.conversation_id is None and self.content is None:
             raise ValueError("Send a message, or a conversation to answer again.")
+        if self.edit and (self.conversation_id is None or self.content is None):
+            raise ValueError("An edit needs a conversation and a message.")
         return self
 
 
@@ -47,7 +50,7 @@ def _error(code: str, message: str, retryable: bool) -> ServerSentEvent:
 async def send_message(request: ChatRequest, user: CurrentUser) -> AsyncIterator[ServerSentEvent]:
     try:
         turn = await conversations.start_turn(
-            user.id, request.conversation_id, request.content, request.document_id
+            user.id, request.conversation_id, request.content, request.document_id, request.edit
         )
         yield ServerSentEvent(
             event="message_started", data={"conversation_id": turn.conversation_id}

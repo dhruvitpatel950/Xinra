@@ -61,6 +61,10 @@ export const changeBook = (
   change: Partial<Pick<Document, 'title' | 'author' | 'reading_status'>>,
 ) => sendJson(`/${id}`, 'PATCH', change)
 
+/** The text behind a source of an answer. */
+export const readPassage = async (id: number, chunkId: number): Promise<string> =>
+  (await (await request(`/${id}/passages/${chunkId}`)).json()).text
+
 export const fileUrl = (id: number) => `/api/v1/documents/${id}/file`
 
 export const deleteDocument = (id: number) => request(`/${id}`, { method: 'DELETE' })

@@ -2,7 +2,7 @@
 @import '@fontsource-variable/inter/opsz.css';
 @plugin '@tailwindcss/typography';
 
-/* Only neutral colors, for light and dark. The system setting selects one. */
+/* Only neutral colors, for light and dark. The system setting selects one, unless the user did (lib/theme.ts). */
 @theme {
   --color-window: light-dark(#f5f5f7, #161618);
   --color-sheet: light-dark(#ffffff, #1f1f21);
@@ -13,6 +13,10 @@
   --color-ink: light-dark(#1d1d1f, #f5f5f7);
   --color-soft: light-dark(#55555a, #b6b6bc);
   --color-muted: light-dark(#6b6b70, #9a9aa1);
+  /* Only for code: the steel and the beak of the owl. */
+  --color-code-word: light-dark(#3b5b8c, #9dbbe6);
+  --color-code-text: light-dark(#35686f, #8fc6cc);
+  --color-code-number: light-dark(#8a5a00, #e6b45c);
   --font-sans: 'Inter Variable', sans-serif;
   --font-mono: 'SF Mono', Menlo, 'Ubuntu Sans Mono', 'DejaVu Sans Mono', monospace;
   --shadow-sheet: 0 1px 2px rgb(0 0 0 / 0.05);
@@ -24,6 +28,13 @@
     color-scheme: light dark;
     -webkit-font-smoothing: antialiased;
     scrollbar-color: light-dark(rgb(0 0 0 / 0.2), rgb(255 255 255 / 0.2)) transparent;
+  }
+  /* Here and not in the script: the build replaces light-dark(), and it must see these rules. */
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
   }
   * {
     scrollbar-width: thin;
@@ -85,8 +96,16 @@
     font-size: 1.25rem;
     line-height: 1.75rem;
   }
-  & pre {
+  & .code {
+    margin-block: 1.5em;
+    overflow: hidden;
     border: 1px solid var(--color-line);
+    border-radius: 10px;
+    background: var(--color-window);
+  }
+  & .code pre {
+    margin: 0;
+    border-radius: 0;
   }
   & :not(pre) > code {
     border-radius: 4px;
@@ -97,6 +116,37 @@
   & :not(pre) > code::before,
   & :not(pre) > code::after {
     content: none;
+  }
+}
+
+@layer components {
+  .hljs-comment,
+  .hljs-quote {
+    color: var(--color-muted);
+  }
+  .hljs-keyword,
+  .hljs-built_in,
+  .hljs-selector-tag,
+  .hljs-name,
+  .hljs-type {
+    color: var(--color-code-word);
+  }
+  .hljs-string,
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-regexp,
+  .hljs-addition {
+    color: var(--color-code-text);
+  }
+  .hljs-number,
+  .hljs-literal,
+  .hljs-symbol,
+  .hljs-meta,
+  .hljs-deletion {
+    color: var(--color-code-number);
+  }
+  .hljs-title {
+    font-weight: 600;
   }
 }
 

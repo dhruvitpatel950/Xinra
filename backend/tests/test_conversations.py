@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime
 
 from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -35,7 +36,9 @@ def test_saves_and_continues_a_conversation(client, monkeypatch, db):
         {"role": "user", "content": "More"},
     ]
     assert len(saved(client, chat_id)) == 4
-    assert client.get(CONVERSATIONS).json() == [{"id": chat_id, "title": "Hello, Xinra", "document_id": None}]
+    [chat] = client.get(CONVERSATIONS).json()
+    assert datetime.fromisoformat(chat.pop("updated_at")).tzinfo
+    assert chat == {"id": chat_id, "title": "Hello, Xinra", "document_id": None, "pinned": False}
 
 
 def test_sends_only_recent_history(client, monkeypatch, db):
@@ -69,6 +72,50 @@ def test_retry_replaces_the_incomplete_answer(client, monkeypatch, db):
         ("user", "Hello", "complete"),
         ("assistant", "Full", "complete"),
     ]
+
+
+def test_edit_replaces_the_last_question_and_its_answer(client, monkeypatch, db):
+    fake_model(monkeypatch, "ok")
+    chat_id = send(client, "One")
+    send(client, "Two", chat_id)
+
+    calls = fake_model(monkeypatch, "New")
+    body = {"content": "Three", "conversation_id": chat_id, "edit": True}
+    client.post("/api/v1/chat", json=body)
+
+    assert [m["content"] for m in calls[0]] == ["One", "ok", "Three"]
+    assert [content for _, content, _ in saved(client, chat_id)] == ["One", "ok", "Three", "New"]
+    for bad in ({"content": "x"}, {"conversation_id": chat_id}):
+        assert client.post("/api/v1/chat", json=bad | {"edit": True}).status_code == 422
+
+
+def test_search_finds_titles_and_messages(client, monkeypatch, db):
+    fake_model(monkeypatch, "Cats sleep 100% of the day")
+    cats = send(client, "Animals")
+    fake_model(monkeypatch, "ok")
+    send(client, "Servers")
+
+    def search(query):
+        return [chat["id"] for chat in client.get(CONVERSATIONS, params={"query": query}).json()]
+
+    assert search("ANIMAL") == search("cats sleep") == search("0%") == [cats]
+    assert search("%s") == search("dogs") == []
+    assert len(search(" ")) == 2
+    assert client.get(CONVERSATIONS, params={"query": "a\0"}).status_code == 422
+
+
+def test_rename_and_pin_keep_the_order(client, monkeypatch, db):
+    fake_model(monkeypatch, "ok")
+    first, second = send(client, "a"), send(client, "b")
+    chat = f"{CONVERSATIONS}/{first}"
+
+    assert client.patch(chat, json={"title": " New name "}).status_code == 204
+    assert client.patch(chat, json={"pinned": True}).status_code == 204
+    chats = client.get(CONVERSATIONS).json()
+    assert [(c["id"], c["title"], c["pinned"]) for c in chats] == [(second, "b", False), (first, "New name", True)]
+    for bad in ({}, {"title": " "}, {"title": None}, {"title": "a\nb"}, {"title": "a" * 81}):
+        assert client.patch(chat, json=bad).status_code == 422
+    assert client.patch(f"{CONVERSATIONS}/{second + 1}", json={"pinned": True}).status_code == 404
 
 
 def test_question_is_kept_when_there_is_no_answer(client, monkeypatch, db):
@@ -130,10 +177,14 @@ def test_cannot_use_a_conversation_of_another_user(client, monkeypatch, db):
     assert client.get(CONVERSATIONS).json() == []
     assert client.get(f"{CONVERSATIONS}/{chat_id}").status_code == 404
     assert client.delete(f"{CONVERSATIONS}/{chat_id}").status_code == 404
+    assert client.patch(f"{CONVERSATIONS}/{chat_id}", json={"title": "Mine"}).status_code == 404
+    assert client.get(CONVERSATIONS, params={"query": "Secret"}).json() == []
     for content in ("Hello", None):
         body = {"content": content, "conversation_id": chat_id}
         [(event, data)] = events(client.post("/api/v1/chat", json=body))
         assert (event, data["code"]) == ("error", "not_found")
+    body = {"content": "Changed", "conversation_id": chat_id, "edit": True}
+    assert events(client.post("/api/v1/chat", json=body))[0][0] == "error"
     assert calls == []
     assert db.scalars(select(Message.content)).all() == ["Secret", "ok"]
 

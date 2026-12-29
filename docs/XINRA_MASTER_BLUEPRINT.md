@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../frontend/public/icon.svg" alt="Xinra logo: an owl" width="96">
+  <img src="../frontend/public/owl.svg" alt="Xinra logo: an owl" width="96">
 </p>
 
 # XINRA: Master Blueprint
@@ -221,18 +221,19 @@ A capability is successful when it delivers useful value and remains maintainabl
 
 ## 4. Brand identity
 
-<img src="../frontend/public/icon.svg" alt="Xinra app icon: an owl, white on graphite" width="96">
+<img src="brand/xinra-logo.svg" alt="Xinra logo: an owl cut from blue-grey steel, with the name" width="280">
 
-This design replaced the brand pack (owl, crescent, navy, blue, and violet) on 26 December 2026.
+This design replaced the brand pack (owl, crescent, navy, blue, and violet) on 26 December 2026. The steel owl was approved on 29 December 2026.
 
 - **Name.** Xinra, pronounced "ZIN-ruh". Do not write XINRA in normal text. The name was Athena until 29 December 2026.
 - **Tagline.** Your Personal AI Operating System.
-- **Logo.** A simple owl with open eyes, from the time of the name Athena. It stays until a new logo is approved. Use one color. Do not add gradients or effects. The app uses `frontend/src/components/Mark.tsx`, and the browser icon is `frontend/public/icon.svg`.
+- **Logo.** The steel owl: a calm owl with round eyes, cut like a crystal. All versions are in `docs/brand/xinra-*.svg`: light, dark, one color, with the name, and the app icon. The app uses `frontend/public/owl.svg`. At 32 px or less, use the simpler drawing in `frontend/public/icon.svg`, which is also the browser icon. Do not add gradients or effects.
+- **Living owl.** In the chat, the owl shows what Xinra does: awake, listening, thinking, or happy. `frontend/src/lib/owl.ts` draws it. It never replaces the text that says the same.
 - **Character.** Calm, exact, and quiet, like a good desktop app.
 
 ### Color
 
-Only neutral colors, from white to graphite. The system setting selects light or dark. The values are in `frontend/src/index.css`.
+Only neutral colors, from white to graphite. The owl is the one exception, and code uses quiet versions of its colors. The system setting selects light or dark, and a button next to **Log out** can change it. The values are in `frontend/src/index.css`.
 
 | Name | Use |
 |---|---|
@@ -636,8 +637,9 @@ Every step can be repeated safely, and unfinished deletions resume at startup. T
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/health` | Health check |
-| `GET` | `/api/v1/conversations` | List conversations |
+| `GET` | `/api/v1/conversations` | List conversations. With `query`, only those that have it in the title or in a message |
 | `GET` | `/api/v1/conversations/{id}` | Get one with its messages |
+| `PATCH` | `/api/v1/conversations/{id}` | Rename or pin a conversation |
 | `DELETE` | `/api/v1/conversations/{id}` | Delete a conversation and its messages |
 | `POST` | `/api/v1/chat` | Send a message and stream the reply. Without a conversation ID, it creates a conversation |
 | `POST` | `/api/v1/documents` | Upload a PDF |
@@ -648,13 +650,14 @@ Every step can be repeated safely, and unfinished deletions resume at startup. T
 | `PATCH` | `/api/v1/documents/{id}` | Change the title, the author, or the reading status |
 | `PUT` | `/api/v1/documents/{id}/file` | Add the PDF of a book that has none |
 | `GET` | `/api/v1/documents/{id}/file` | The PDF, for the viewer of the browser |
+| `GET` | `/api/v1/documents/{id}/passages/{chunk_id}` | The text behind a source |
 | `GET`, `POST` | `/api/v1/documents/{id}/notes` | List your notes for a book, or add one |
 | `PUT`, `DELETE` | `/api/v1/documents/{id}/notes/{note_id}` | Change or delete a note |
 | `POST` | `/api/v1/documents/{id}/retry` | Process a failed document again and reset `attempt_count` |
 | `GET` | `/api/v1/costs` | AI model cost in total and for each day |
 | `GET` | `/api/v1/settings` | Model in use, whether keys are configured, and what leaves the machine |
 
-A chat retry uses the saved message, and the book of its conversation. It does not save the user message twice. It replaces the incomplete answer.
+A chat retry uses the saved message, and the book of its conversation. It does not save the user message twice. It replaces the last answer. With `edit`, the new message replaces the last question and its answer.
 
 **Stream events:** `message_started`, `tool_started`, `source`, `token`, `message_completed`, `error`. A `source` comes before the text that cites it.
 
@@ -662,6 +665,7 @@ A chat retry uses the saved message, and the book of its conversation. It does n
 
 ```json
 {
+  "chunk_id": 312,
   "document_id": 7,
   "document": "python book",
   "section": "Generators",
@@ -670,13 +674,13 @@ A chat retry uses the saved message, and the book of its conversation. It does n
 }
 ```
 
-The first source is `[S1]` in the text. The source has no excerpt. Events never include secrets, internal prompts, or sensitive tool arguments.
+The first source is `[S1]` in the text. The source has no excerpt, so no book text stays in a chat after you delete the book. The web app loads the passage when you point at a citation. Old answers have no `chunk_id`. Events never include secrets, internal prompts, or sensitive tool arguments.
 
 ## 13. Screens
 
 | Screen | First release |
 |---|---|
-| **Chat** | Conversation list with delete, message box, streaming, safe Markdown and code, source cards, document scope, retry |
+| **Chat** | Conversation list with search, date groups, pin, rename, and delete. Message box, streaming, safe Markdown and code, copy, the passage behind each source, a choice of one book, answer again, edit of the last question |
 | **Library** | Upload, status, file details, failure reason, retry, delete with confirmation |
 | **Costs** | At `/dashboard`: AI model cost since the first saved call, with caching and at full price |
 | **Settings** | Model in use, whether keys are configured, what leaves the machine. Read-only. Keys are never shown |
@@ -849,7 +853,7 @@ xinra/
 |   |   +-- adapters/           database, vectors, models, files
 |   +-- tests/
 +-- frontend/
-    |-- public/icon.svg         the logo and browser icon
+    |-- public/                 owl.svg: the logo, icon.svg: the small logo and browser icon
     +-- src/
         |-- features/           chat, library, settings
         |-- components/
@@ -1072,7 +1076,7 @@ Keep experiments separate until the evidence supports adoption.
 | Containers | Up to seven, or one simple Compose setup | One app container, PostgreSQL, Qdrant, and RustFS |
 | Object storage | A Docker volume, with MinIO as a future option | RustFS from Phase 2. The open-source MinIO server was archived in April 2026. RustFS uses the same S3 API and an Apache-2.0 license |
 | Fonts | Inter or Manrope, with Sora added in the brand pack | Inter only, since the redesign of 26 December 2026 |
-| Colors | Three colors, or five in the brand pack | Neutral colors only, since the redesign of 26 December 2026 |
+| Colors | Three colors, or five in the brand pack | Neutral colors only, since the redesign of 26 December 2026. The owl is the one exception |
 
 These follow the coding handoff where it takes a position, because it calls itself the primary brief. Deletion through MCP is the one exception.
 

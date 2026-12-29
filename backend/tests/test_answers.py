@@ -8,7 +8,7 @@ import logging
 import pytest
 from sqlalchemy import insert, select, update
 
-from app.adapters.database import Document, Message, ModelCall, User
+from app.adapters.database import Chunk, Document, Message, ModelCall, User
 from app.adapters.openai_chat import ModelError, TokenUsage
 from app.orchestrator import chat
 from app.orchestrator.chat import Evidence
@@ -60,7 +60,8 @@ def test_answers_with_a_checked_source(client, db, monkeypatch):
     )
     (_, started), *others = ask(client)
 
-    source = {"document_id": book, "document": "book", "section": "Cats", "page_start": 1, "page_end": 1}
+    chunk = db.scalar(select(Chunk.id).where(Chunk.page_start == 1))
+    source = {"chunk_id": chunk, "document_id": book, "document": "book", "section": "Cats", "page_start": 1, "page_end": 1}
     assert others[0] == ("tool_started", {"name": "search_documents"})
     assert others[2] == ("source", source)
     assert "".join(data["text"] for event, data in others if event == "token") == "Most of the day [S1]. Also wrong ."
@@ -71,7 +72,15 @@ def test_answers_with_a_checked_source(client, db, monkeypatch):
 
     saved = client.get(f"/api/v1/conversations/{started['conversation_id']}").json()["messages"][1]
     assert saved["sources"] == [source]
+    passage = f"/api/v1/documents/{book}/passages/{chunk}"
+    text = client.get(passage).json()["text"]
+    assert text.startswith("Cats") and "book > Cats" not in text
+    assert client.get(f"/api/v1/documents/{book + 1}/passages/{chunk}").status_code == 404
     assert len(db.execute(select(ModelCall.id).where(ModelCall.model == "gpt-6-luna")).all()) == 2
+
+    owner = db.scalar(insert(User).values(display_name="Other").returning(User.id))
+    db.execute(update(Document).values(user_id=owner))
+    assert client.get(passage).status_code == 404
 
 
 
@@ -205,7 +214,8 @@ def test_chat_of_one_book_never_uses_another_book(client, db, monkeypatch):
         assert options["tool_choice"] == {"type": "function", "name": "search_documents"}
         assert [tool["name"] for tool in options["tools"]] == ["get_outline", "search_documents"]
         assert not any("document_id" in tool["parameters"]["properties"] for tool in options["tools"])
-    assert client.get("/api/v1/conversations").json() == [{"id": chat_id, "title": "Cats?", "document_id": book}]
+    [saved] = client.get("/api/v1/conversations").json()
+    assert (saved["id"], saved["title"], saved["document_id"]) == (chat_id, "Cats?", book)
 
     client.delete(f"/api/v1/documents/{book}")
     assert client.get("/api/v1/conversations").json() == []

@@ -37,6 +37,14 @@ async def find(
     return (await load(user_id, ids))[:limit]
 
 
+async def passage(user_id: int, document_id: int, chunk_id: int) -> str:
+    """Return the text behind a source of an answer, without its first line, the path."""
+    found = [chunk for chunk in await load(user_id, [chunk_id]) if chunk.document_id == document_id]
+    if not found:
+        raise documents.NotFound
+    return found[0].text.partition("\n")[2]
+
+
 async def load(user_id: int, ids: list[int]) -> Sequence[Chunk]:
     # The index can be out of date. PostgreSQL decides what the user can see.
     async with database.session() as session:

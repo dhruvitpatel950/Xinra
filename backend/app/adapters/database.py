@@ -79,6 +79,7 @@ class Conversation(SQLModel, table=True):
         default=None, foreign_key="documents.id", ondelete="CASCADE", index=True, sa_type=BigInteger
     )
     title: str = Field(sa_type=Text)
+    pinned: bool = Field(default=False, sa_column_kwargs={"server_default": text("false")})
     created_at: datetime | None = _now()
     updated_at: datetime | None = _now()
 

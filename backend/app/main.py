@@ -11,7 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.adapters.files import FileStorageError
 from app.adapters.search_index import SearchIndexError
-from app.api import auth, chat, conversations, costs, documents, notes, summaries
+from app.api import auth, chat, conversations, costs, documents, notes, settings, summaries
 from app.core.security import WebApp, reject_foreign_origin
 from app.mcp_server.server import LoginToken, server
 from app.services.knowledge import ingestion
@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Xinra", lifespan=lifespan, dependencies=[Depends(reject_foreign_origin)])
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.include_router(auth.router)
-for module in (chat, conversations, costs, documents, notes, summaries):
+for module in (chat, conversations, costs, documents, notes, settings, summaries):
     app.include_router(module.router, dependencies=[Depends(auth.current_user)])
 # The dependencies above do not protect MCP tools, so this needs its own login check.
 app.mcp(auth=LoginToken()).mount(server)

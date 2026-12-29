@@ -6,6 +6,50 @@ What was built, why, what failed, and what is still unverified. Xinra was called
 
 ---
 
+## 2026-12-29: A complete chat screen
+
+- **Why:** a comparison with ChatGPT, Claude, Perplexity, and NotebookLM. Xinra could answer, but you could not easily find, use, or check an answer.
+- **Built, sidebar:** a **New chat** button with text, search in titles and messages, groups by date, pin, rename, a book icon on chats about one book, and a small sidebar.
+- **Built, chat:** the title at the top, copy for answers and code, answer again, edit of the last question, a button to the latest message, a choice of one book, and colors in code.
+- **Built, trust:** point at a citation to read the passage behind it. On a phone, tap it.
+- **Built:** a read-only Settings page with the models and what leaves the computer. It never shows a key.
+- **Decided:** a source saves the ID of its passage, not the text. So the text goes away when you delete the book. Old answers show no passage.
+- **Decided:** you can edit only the last question. To edit an earlier one would delete all messages after it.
+- **Decided:** the book of a chat cannot change after the first message. This was already a rule of the server.
+- **Decided:** no model picker, voice, sharing, projects, or folders. One user with one model does not need them.
+- **Changed:** the database has a new column, `conversations.pinned`. The MCP tool `search_documents` also returns `chunk_id`.
+- **New package:** `rehype-highlight` 7.0.2, for the colors in code.
+- **Tested:** the backend and frontend tests, and Chrome with the real server, database, and search. Only the model and the embeddings were fake.
+- **Not verified:** Firefox, Safari, a real phone, and the real model.
+- **Known limit:** the search reads all messages. Add a text index when it gets slow.
+
+## 2026-12-29: Light and dark button, bigger owls
+
+- **Built:** a button for light or dark mode, next to **Log out**. The browser remembers the choice.
+- **Decided:** if the user goes back to the theme of the system, Xinra follows the system again. So two states are enough.
+- **Failed, then fixed:** the button changed the owl but not the page. The build replaces `light-dark()` with a rule that reads only the system setting. The choice is now an attribute on the page, and rules in `index.css` read it.
+- **Changed:** the owl is 112 px on the empty chat page, 56 px in a chat (36 px on a phone), 80 px on the login page, and 28 px in the sidebar.
+- **Tested:** the frontend tests, and Chrome: both themes, a reload, a change of the system setting, the login page, and phone size.
+
+## 2026-12-29: The living owl in the chat
+
+- **Built:** the steel owl is alive in the chat. It looks at the pointer, looks down at the message box while the user types, thinks while Xinra answers, and is happy for a moment after a complete answer. One owl sits to the left of the newest answer, and stays in view next to a long one.
+- **Decided:** the owl only decorates. The text still says what Xinra does, also for screen readers.
+- **Decided:** code draws the owl on a canvas, without a new package. It rests when nothing changes, to save power.
+- **Decided:** if the system asks for less motion, the owl does not move or blink. Its face still changes with its mood.
+- **Tested:** the frontend tests, and Chrome with a fake model: each mood, a stopped answer, dark mode, less motion, and phone size.
+- **Not verified:** Firefox, Safari, and a real phone.
+- **Open:** one owl for each agent.
+
+## 2026-12-29: The steel owl is the new logo
+
+- **Built:** a new logo, an owl cut like a crystal, in blue-grey steel. It is on the login page, in the sidebar, on the empty chat page, and in the browser tab. All versions are in `docs/brand/`.
+- **Decided:** the owl may have color. The rest of the app stays neutral.
+- **Decided:** at 32 px or less, a simpler drawing with bigger eyes replaces the full owl.
+- **Decided:** plain image files replace the `Mark` component. The old Athena images stay in `docs/brand/`.
+- **Rejected on the way:** letter marks with an X, flat black owls, half-closed eyes (they look angry), and images from an AI image tool.
+- **Not verified:** a trademark search. Owls made of triangles are a common style.
+
 ## 2026-12-29: Athena is now Xinra
 
 - **Changed:** the name in the web app, the assistant's instructions, the error messages, the API title, the MCP display name, the backup file name, and the active documents. The blueprint and this log have new file names. The GitHub repository is now `Xinra`, and GitHub redirects the old address.

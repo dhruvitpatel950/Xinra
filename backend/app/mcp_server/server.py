@@ -110,6 +110,7 @@ class Section(BaseModel):
 
 
 class Passage(BaseModel):
+    chunk_id: int
     document_id: int
     document: str
     section: str | None
@@ -168,6 +169,7 @@ async def search_documents(
     chunks = await search.find(_user(), query, top_k, document_id, section_id)
     return [
         Passage(
+            chunk_id=chunk.id,
             document_id=chunk.document_id,
             document=chunk.document.title,
             section=chunk.section and chunk.section.title,

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/public/icon.svg" alt="Xinra logo: an owl" width="96">
+  <img src="frontend/public/owl.svg" alt="Xinra logo: an owl" width="96">
 </p>
 
 # Xinra

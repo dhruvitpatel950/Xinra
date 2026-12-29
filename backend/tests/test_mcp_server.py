@@ -53,6 +53,7 @@ def test_finds_a_passage_in_a_chapter(book):
     assert len(call("search_documents", query="cats", top_k=1)) == 1
     [passage] = call("search_documents", query="cats", document_id=book, section_id=outline[1]["id"])
     assert "select_related" in passage.pop("text")
+    assert passage.pop("chunk_id") > 0
     assert passage == {
         "document_id": book, "document": "book", "section": "Tables", "page_start": 2, "page_end": 2,
     }
