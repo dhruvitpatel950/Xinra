@@ -15,6 +15,7 @@ dist/
 
 # Backups: they hold private chats and PDFs
 athena-*.tar.gz*
+xinra-*.tar.gz*
 
 # Books: most of them must not be public
 /*.pdf

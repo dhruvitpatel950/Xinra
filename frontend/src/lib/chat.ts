@@ -27,7 +27,7 @@ export class ChatError extends Error {
 async function request(path: string, method = 'GET'): Promise<Response> {
   const response = await api(`/api/v1/conversations${path}`, { method }).catch(() => null)
   if (response?.status === 404) throw new ChatError('This chat does not exist.', false)
-  if (!response?.ok) throw new ChatError('Athena is not available. Check that it is running.')
+  if (!response?.ok) throw new ChatError('Xinra is not available. Check that it is running.')
   return response
 }
 
@@ -39,7 +39,7 @@ export const deleteConversation = (id: number) => request(`/${id}`, 'DELETE')
 
 /**
  * Send a message, and call a function for each event of the answer.
- * Without an ID, Athena starts a new conversation. A document ID limits it to one book. Without content, it answers the last question again.
+ * Without an ID, Xinra starts a new conversation. A document ID limits it to one book. Without content, it answers the last question again.
  */
 export async function streamChat(
   message: { conversation_id: number | null; content: string | null; document_id?: number },
@@ -60,7 +60,7 @@ export async function streamChat(
       signal,
     })
     if (!response.ok || !response.body) {
-      throw new ChatError(`Athena could not accept the message (error ${response.status}).`)
+      throw new ChatError(`Xinra could not accept the message (error ${response.status}).`)
     }
 
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -87,7 +87,7 @@ export async function streamChat(
   } catch (error) {
     if (signal.aborted) throw new ChatError('You stopped the answer.')
     if (error instanceof ChatError) throw error
-    throw new ChatError('Athena is not available. Check that it is running.')
+    throw new ChatError('Xinra is not available. Check that it is running.')
   }
   if (!completed) throw new ChatError('The answer was interrupted.')
 }

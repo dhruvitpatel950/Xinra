@@ -6,7 +6,7 @@ from pydantic import BaseModel, StringConstraints
 from app.adapters.database import User
 from app.services import users
 
-COOKIE = "athena_login"
+COOKIE = "athena_login"  # the old product name: a new one logs everyone out
 EMAIL_PART = r"[^@\s\x00-\x1f\x7f]+"
 
 router = APIRouter(prefix="/api/v1/auth")
@@ -25,7 +25,7 @@ class Registration(BaseModel):
     # One line of text, because it becomes a part of the instructions for the model.
     # No @, so a username can never look like the email of another person.
     username: Annotated[str, _line(50, r"^[^@\x00-\x1f\x7f]+$")]
-    # shortcut: checks only the form, send a confirmation when Athena can send email
+    # shortcut: checks only the form, send a confirmation when Xinra can send email
     email: Annotated[str, _line(254, rf"^{EMAIL_PART}@{EMAIL_PART}\.{EMAIL_PART}$")]
     password: Password
 
@@ -50,7 +50,7 @@ CurrentUser = Annotated[User, Depends(current_user)]
 
 
 async def _log_in(user: User, response: Response) -> Account:
-    # Not "secure": Athena uses http on this machine. Set it when Athena gets HTTPS.
+    # Not "secure": Xinra uses http on this machine. Set it when Xinra gets HTTPS.
     response.set_cookie(
         COOKIE,
         await users.start_session(user.id),

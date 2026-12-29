@@ -29,7 +29,7 @@ def ask(monkeypatch, events=(), status=200, error=None):
         pieces = []
         try:
             async with openai_chat.open_model() as model:
-                async with Agent(model, instructions="Be Athena").run_stream_events("Hi") as stream:
+                async with Agent(model, instructions="Be Xinra").run_stream_events("Hi") as stream:
                     async for event in stream:
                         match event:
                             case (
@@ -45,11 +45,11 @@ def ask(monkeypatch, events=(), status=200, error=None):
     return *asyncio.run(run()), seen
 
 
-def test_sends_the_settings_of_athena(monkeypatch):
+def test_sends_the_settings_of_xinra(monkeypatch):
     pieces, code, [request] = ask(monkeypatch, [delta("Hel"), delta("lo"), finished()])
 
     assert (pieces, code) == (["Hel", "lo"], None)
-    assert request["instructions"] == "Be Athena"
+    assert request["instructions"] == "Be Xinra"
     assert request["reasoning"]["effort"] == "low"
     assert request["max_output_tokens"] == 8000
     assert request["service_tier"] == "default"

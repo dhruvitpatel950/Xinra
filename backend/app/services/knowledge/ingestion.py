@@ -20,7 +20,7 @@ TIME_LIMIT_SECONDS = 600
 MAX_ATTEMPTS = 3
 RETRY_SECONDS = 30
 PART_CHARS = 800  # about 200 tokens, small enough for one idea
-UNREADABLE = "Athena could not read this PDF."
+UNREADABLE = "Xinra could not read this PDF."
 
 _new_work = asyncio.Event()
 
@@ -31,7 +31,7 @@ def wake() -> None:
 
 
 async def run() -> None:
-    """Process the waiting documents one by one, until Athena stops."""
+    """Process the waiting documents one by one, until Xinra stops."""
     global _new_work
     _new_work = asyncio.Event()
     while True:
@@ -52,7 +52,7 @@ async def process_next() -> bool:
     async with database.session() as session:
         found = await session.exec(
             select(Document)
-            # Only one worker exists, so "processing" means that Athena stopped before the end.
+            # Only one worker exists, so "processing" means that Xinra stopped before the end.
             .where(col(Document.status).in_(["uploaded", "processing"]))
             .order_by(col(Document.id))
             .limit(1)
@@ -69,7 +69,7 @@ async def process_next() -> bool:
         if not await run_sync(files.load, document.storage_key, file):
             await _finish(document.id, {"error": "The PDF file is missing. Delete it, then upload it again."})
             return True
-        # Count the attempt before the work, so one bad PDF cannot stop Athena at every start.
+        # Count the attempt before the work, so one bad PDF cannot stop Xinra at every start.
         async with database.session() as session:
             if not (current := await session.get(Document, document.id, with_for_update=True)):
                 return True  # deleted a moment ago

@@ -34,7 +34,7 @@ or an index, answer only with the word NONE."""
 BOOK = """Summarize this book. Start with its main idea in 2 or 3 sentences. \
 Then write a list with the 5 to 8 most important ideas, one sentence for each."""
 
-# shortcut: the running work is known only in this process, save it when Athena uses more than one
+# shortcut: the running work is known only in this process, save it when Xinra uses more than one
 _running: dict[int, asyncio.Task] = {}
 _errors: dict[int, str] = {}
 
@@ -73,7 +73,7 @@ async def _run(user_id: int, document_id: int, again: bool) -> None:
     except Exception as error:
         # Only the type, because the text can contain a part of the book.
         logger.error("summary failed document=%d error=%s", document_id, type(error).__name__)
-        _errors[document_id] = "Athena could not finish the summary. Try again."
+        _errors[document_id] = "Xinra could not finish the summary. Try again."
     finally:
         del _running[document_id]
 

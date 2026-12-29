@@ -1,6 +1,6 @@
 export type User = { name: string }
 
-const NOT_AVAILABLE = 'Athena is not available. Check that it is running.'
+const NOT_AVAILABLE = 'Xinra is not available. Check that it is running.'
 
 /** Return null if nobody is logged in. */
 export async function getUser(): Promise<User | null> {

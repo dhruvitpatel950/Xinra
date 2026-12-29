@@ -51,7 +51,7 @@ export default function Library() {
         </div>
       </div>
       <p className="mt-1.5 max-w-prose text-sm leading-5 text-soft">
-        A PDF can have up to 100 MB. It stays on this machine, but Athena sends its text to OpenAI to make it searchable.
+        A PDF can have up to 100 MB. It stays on this machine, but Xinra sends its text to OpenAI to make it searchable.
       </p>
 
       {adding && (

@@ -2,9 +2,9 @@
 
 How to store vectors in Qdrant, how to search them, and which settings matter.
 
-**Checked on 2026-12-26** against the official docs and the versions in Athena: Qdrant server 1.20.4 and `qdrant-client` 1.20.1. All Python examples were run on a real server. They build on each other, so run them from top to bottom.
+**Checked on 2026-12-26** against the official docs and the versions in Xinra: Qdrant server 1.20.4 and `qdrant-client` 1.20.1. All Python examples were run on a real server. They build on each other, so run them from top to bottom.
 
-**Newer version:** Qdrant 1.21.0 came out on 2026-12-21. The official docs already describe it. This note marks such parts with **1.21**, because Athena does not have them yet.
+**Newer version:** Qdrant 1.21.0 came out on 2026-12-21. The official docs already describe it. This note marks such parts with **1.21**, because Xinra does not have them yet.
 
 **How to use this note:** start with [section 1](#1-which-part-do-i-need) to find the right part. Then read only that section. If vectors are new to you, read the [embeddings notes](embeddings.md) first.
 
@@ -30,7 +30,7 @@ How to store vectors in Qdrant, how to search them, and which settings matter.
 18. [Tests](#18-tests)
 19. [Common mistakes](#19-common-mistakes)
 20. [Old code: do not copy](#20-old-code-do-not-copy)
-21. [How Athena uses Qdrant](#21-how-athena-uses-qdrant)
+21. [How Xinra uses Qdrant](#21-how-xinra-uses-qdrant)
 22. [Official links](#22-official-links)
 
 ---
@@ -601,7 +601,7 @@ This is good for learning and small tests. It is a separate program in Python, s
 
 Many examples on the internet use `client.search`. They are older than client version 1.20.
 
-## 21. How Athena uses Qdrant
+## 21. How Xinra uses Qdrant
 
 | Part | Where |
 |---|---|
@@ -614,16 +614,16 @@ Many examples on the internet use `client.search`. They are older than client ve
 
 | Choice | Reason |
 |---|---|
-| PostgreSQL holds the real data, and Qdrant is only an index | Athena can build Qdrant again |
+| PostgreSQL holds the real data, and Qdrant is only an index | Xinra can build Qdrant again |
 | The collection has the name of the embedding model | Vectors of two models can never mix |
 | The point ID is the chunk ID from PostgreSQL | One number connects both, and a repeated upload makes no doubles |
-| `with_payload=False` | Athena needs only the IDs. PostgreSQL checks the owner again |
+| `with_payload=False` | Xinra needs only the IDs. PostgreSQL checks the owner again |
 | Hybrid search with RRF, 20 candidates each | For 100 names from the books, it finds 95. Vectors alone find 45 |
 | The `CODE` tokenizer | The books contain names such as `select_related` |
 | No HNSW or quantization settings | The test library has 786 points. A full scan is exact and fast |
 | No weights | For 24 normal questions, hybrid finds 21 pages and vectors alone find 22. This is too small a difference to tune |
-| No port in Docker, an API key, and no telemetry | Only Athena can reach Qdrant |
-| `check_compatibility=False` | Athena can start when Qdrant is down |
+| No port in Docker, an API key, and no telemetry | Only Xinra can reach Qdrant |
+| `check_compatibility=False` | Xinra can start when Qdrant is down |
 
 **Ideas for later, not decisions:**
 

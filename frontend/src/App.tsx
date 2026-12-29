@@ -12,7 +12,7 @@ import { bookPath, follow, go, readBookPath } from './lib/navigation'
 
 type Screen = 'chat' | 'library' | 'dashboard'
 
-const titles = { chat: 'Athena', library: 'Library | Athena', dashboard: 'Costs | Athena' }
+const titles = { chat: 'Xinra', library: 'Library | Xinra', dashboard: 'Costs | Xinra' }
 const currentScreen = () =>
   (location.pathname.match(/^\/(library|dashboard)(\/|$)/)?.[1] ?? 'chat') as Screen
 const chatId = () => Number(location.pathname.match(/^\/chat\/(\d+)\/?$/)?.[1]) || null
@@ -48,7 +48,7 @@ export default function App() {
     <main className="min-h-dvh bg-sheet p-4 text-ink">
       {failed && (
         <div role="alert" className="notice mx-auto max-w-[720px]">
-          <p>Athena is not available. Check that it is running.</p>
+          <p>Xinra is not available. Check that it is running.</p>
           <button type="button" onClick={load} className="button">
             Try again
           </button>
@@ -113,7 +113,7 @@ function Workspace({ name }: User) {
       await deleteConversation(id)
     } catch (error) {
       // Not retryable: it is already deleted, for example in another tab.
-      if ((error as ChatError).retryable) return alert('Athena could not delete the chat. Try again.')
+      if ((error as ChatError).retryable) return alert('Xinra could not delete the chat. Try again.')
     }
     loadList()
     if (chatId() === id) history.replaceState(null, '', '/')
@@ -135,7 +135,7 @@ function Workspace({ name }: User) {
     try {
       await logOut()
     } catch {
-      return alert('Athena could not log you out. Try again.')
+      return alert('Xinra could not log you out. Try again.')
     }
     location.replace('/') // a new page, so nothing of this user stays in the tab
   }
@@ -150,7 +150,7 @@ function Workspace({ name }: User) {
       <header className="flex h-14 shrink-0 items-center gap-2 px-3 md:relative md:h-auto md:w-60 md:flex-col md:items-stretch md:gap-5 md:pt-4 md:pb-2">
         <div className="flex items-center gap-2 md:h-8 md:px-2">
           <Mark className="size-5" />
-          <span className="text-[15px] font-semibold tracking-[-0.01em] max-md:sr-only">Athena</span>
+          <span className="text-[15px] font-semibold tracking-[-0.01em] max-md:sr-only">Xinra</span>
         </div>
 
         <button
@@ -197,7 +197,7 @@ function Workspace({ name }: User) {
             </h2>
             {listFailed ? (
               <div className="px-2 text-[13px] leading-5 text-soft">
-                <p>Athena could not load your chats.</p>
+                <p>Xinra could not load your chats.</p>
                 <button type="button" onClick={loadList} className="button mt-3">
                   Try again
                 </button>

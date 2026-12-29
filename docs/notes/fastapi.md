@@ -2,7 +2,7 @@
 
 How to build an API with FastAPI, which parts matter, and when to use each part.
 
-**Checked on 2026-12-26** against the official docs and the versions in Athena at that time: `fastapi` 0.168.4, `starlette` 1.11.2, and `uvicorn` 0.58.0. All Python examples were run. They build on each other, so run them from top to bottom.
+**Checked on 2026-12-26** against the official docs and the versions in Xinra at that time: `fastapi` 0.168.4, `starlette` 1.11.2, and `uvicorn` 0.58.0. All Python examples were run. They build on each other, so run them from top to bottom.
 
 **How to use this note:** start with [section 1](#1-which-part-do-i-need) to find the right part. Then read only that section. FastAPI uses Pydantic everywhere, so read the [Pydantic notes](pydantic.md) first.
 
@@ -29,7 +29,7 @@ How to build an API with FastAPI, which parts matter, and when to use each part.
 19. [Run it for real](#19-run-it-for-real)
 20. [Common mistakes](#20-common-mistakes)
 21. [Old code: do not copy](#21-old-code-do-not-copy)
-22. [How Athena uses FastAPI](#22-how-athena-uses-fastapi)
+22. [How Xinra uses FastAPI](#22-how-xinra-uses-fastapi)
 23. [Official links](#23-official-links)
 
 ---
@@ -77,7 +77,7 @@ How to build an API with FastAPI, which parts matter, and when to use each part.
 pip install "fastapi[standard]"
 ```
 
-`[standard]` adds the server, file uploads, and the test client. Athena installs only plain `fastapi` and chooses the other packages itself.
+`[standard]` adds the server, file uploads, and the test client. Xinra installs only plain `fastapi` and chooses the other packages itself.
 
 ```python
 from fastapi import FastAPI
@@ -492,7 +492,7 @@ print(client.post("/chat").text.splitlines()[:2])  # -> ['event: token', 'data: 
 - FastAPI sends a small "still here" comment every 15 seconds when nothing happens, so a proxy does not close the connection.
 - Do not keep a database session open during a long stream.
 
-**In the browser:** `EventSource` supports only `GET`. For `POST`, read the answer with `fetch`, as Athena does.
+**In the browser:** `EventSource` supports only `GET`. For `POST`, read the answer with `fetch`, as Xinra does.
 
 ### Other streams
 
@@ -759,7 +759,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 | `python-jose`, `passlib` | `PyJWT`, `pwdlib` |
 | `httpx` for tests | `httpx2` |
 
-## 22. How Athena uses FastAPI
+## 22. How Xinra uses FastAPI
 
 | Part | Where |
 |---|---|
@@ -783,7 +783,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 **Ideas for later, not decisions:**
 
 - Only the PDF upload has a size limit. The other endpoints have none.
-- `app.frontend` could replace a part of Athena's `WebApp` class. The class also adds safety headers, so this is not a simple swap.
+- `app.frontend` could replace a part of Xinra's `WebApp` class. The class also adds safety headers, so this is not a simple swap.
 
 ## 23. Official links
 

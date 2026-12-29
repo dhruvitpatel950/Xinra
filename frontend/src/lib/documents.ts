@@ -19,7 +19,7 @@ export type Document = {
 }
 
 const MAX_BYTES = 100 * 1024 * 1024
-const NOT_AVAILABLE = 'Athena is not available. Check that it is running.'
+const NOT_AVAILABLE = 'Xinra is not available. Check that it is running.'
 
 export async function request(path = '', options?: RequestInit): Promise<Response> {
   const response = await api(`/api/v1/documents${path}`, options).catch(() => null)

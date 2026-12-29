@@ -1,4 +1,4 @@
-> **Merged on 28 December 2026.** The useful points are in the [master blueprint](../ATHENA_MASTER_BLUEPRINT.md) and the [knowledge system](../KNOWLEDGE_SYSTEM.md), which have priority. Kept for reference.
+> **Merged on 28 December 2026.** The useful points are in the [master blueprint](../XINRA_MASTER_BLUEPRINT.md) and the [knowledge system](../KNOWLEDGE_SYSTEM.md), which have priority. Kept for reference.
 
 # Athena Knowledge Engine
 ## Advanced Document Intelligence and NotebookLM-Inspired RAG Architecture

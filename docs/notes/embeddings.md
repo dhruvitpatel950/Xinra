@@ -2,7 +2,7 @@
 
 How to turn text into numbers that describe its meaning, how to compare them, and which model to use.
 
-**Checked on 2026-12-26** against the official docs and the version in Athena: `openai` 3.76.1 with `text-embedding-3-small`. All Python examples were run with the real API. Your numbers can be a little different.
+**Checked on 2026-12-26** against the official docs and the version in Xinra: `openai` 3.76.1 with `text-embedding-3-small`. All Python examples were run with the real API. Your numbers can be a little different.
 
 **How to use this note:** start with [section 1](#1-which-part-do-i-need) to find the right part. Then read only that section. To split long text first, see the [chunking notes](chunking.md). To save and search the vectors, see the [Qdrant notes](qdrant.md).
 
@@ -25,7 +25,7 @@ How to turn text into numbers that describe its meaning, how to compare them, an
 15. [Errors](#15-errors)
 16. [Common mistakes](#16-common-mistakes)
 17. [Old code: do not copy](#17-old-code-do-not-copy)
-18. [How Athena uses embeddings](#18-how-athena-uses-embeddings)
+18. [How Xinra uses embeddings](#18-how-xinra-uses-embeddings)
 19. [Official links](#19-official-links)
 
 ---
@@ -262,7 +262,7 @@ print([len(batch) for batch in batches(["text"] * 150, 64)])
 |---|---|---|
 | One question | 20 | 0.0000004 USD |
 | One book with 400 pages | 200,000 | 0.004 USD |
-| Three test books of Athena | About 500,000 | 0.01 USD |
+| Three test books of Xinra | About 500,000 | 0.01 USD |
 | 1,000 books | 200 million | 4 USD |
 
 So embeddings are cheap. The answer of the AI model costs much more. **Do not choose a model only by its price** when you have a small library.
@@ -275,7 +275,7 @@ Prices in USD for 1 million tokens, from the official pages on 2026-12-26:
 
 | Model | Price | Dimensions | Longest text | Good to know |
 |---|---|---|---|---|
-| OpenAI `text-embedding-3-small` | 0.02 | 1,536 | 8,192 | Cheap and simple. Used by Athena |
+| OpenAI `text-embedding-3-small` | 0.02 | 1,536 | 8,192 | Cheap and simple. Used by Xinra |
 | OpenAI `text-embedding-3-large` | 0.13 | 3,072 | 8,192 | Better quality, 6.5 times the price |
 | Voyage `voyage-4-lite` | 0.02 | 1,024 | 32,000 | The vectors of all `voyage-4` models work together |
 | Voyage `voyage-4` | 0.06 | 1,024 | 32,000 | |
@@ -384,7 +384,7 @@ More about errors and repeats is in the [OpenAI notes](openai-sdk.md).
 | `text.replace("\n", " ")` before each call | Not necessary for the models of generation 3 |
 | `from openai.embeddings_utils import ...` | This part does not exist any more. Use the small functions in [section 4](#4-compare-two-texts) |
 
-## 18. How Athena uses embeddings
+## 18. How Xinra uses embeddings
 
 | Part | Where |
 |---|---|
@@ -400,7 +400,7 @@ More about errors and repeats is in the [OpenAI notes](openai-sdk.md).
 | `text-embedding-3-small`, 1,536 dimensions | Cheap, simple, and good enough: the correct page is in the first 5 for 21 of 24 questions |
 | 64 chunks in one request | They stay below 300,000 tokens |
 | The cost row is saved **before** the call | No call can cost money without a record |
-| Athena checks Qdrant before it pays | No vectors are lost because the search index is down |
+| Xinra checks Qdrant before it pays | No vectors are lost because the search index is down |
 | The collection has the name of the model | Vectors of two models can never mix |
 | Hybrid search | For 100 names, it finds 95. Vectors alone find 45 |
 | The error text is not in the log | It can contain a part of a document |

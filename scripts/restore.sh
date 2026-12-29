@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Replace everything in Athena with a file from backup.sh.
+# Replace everything in Xinra with a file from backup.sh.
 set -euo pipefail
 
 [ $# = 1 ] && [ -f "$1" ] || { echo "Usage: $0 BACKUP_FILE" >&2; exit 1; }
@@ -10,14 +10,14 @@ image=$(docker compose config --images postgres)
 # Another PostgreSQL version would ignore the old files and start with an empty database.
 docker run --rm -i --network none --entrypoint bash "$image" -o pipefail -c \
   'tar -tz | grep -x "var/lib/postgresql/$PG_MAJOR/docker/PG_VERSION" >/dev/null' <"$file" ||
-  { echo "This file is damaged, or it does not fit this version of Athena. Nothing changed." >&2; exit 1; }
+  { echo "This file is damaged, or it does not fit this version of Xinra. Nothing changed." >&2; exit 1; }
 
-echo "This deletes all chats, accounts, costs, and PDFs that are in Athena now."
+echo "This deletes all chats, accounts, costs, and PDFs that are in Xinra now."
 echo "Then it restores $file"
 read -rp 'Type "replace" to continue: ' answer
 [ "$answer" = replace ] || { echo "Nothing changed."; exit 1; }
 
-trap 'echo "The restore is not complete. Do not use Athena. Fix the problem, then run this command again." >&2' ERR
+trap 'echo "The restore is not complete. Do not use Xinra. Fix the problem, then run this command again." >&2' ERR
 docker compose stop --timeout 60
 docker compose create --no-recreate postgres rustfs qdrant
 volumes=()

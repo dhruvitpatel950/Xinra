@@ -5,14 +5,14 @@ umask 077 # the file holds private data, so only you can read it
 
 [ $# = 1 ] || { echo "Usage: $0 FOLDER   (best on another disk)" >&2; exit 1; }
 mkdir -p "$1"
-file="$(realpath "$1")/athena-$(date +%Y-%m-%d-%H%M%S).tar.gz"
+file="$(realpath "$1")/xinra-$(date +%Y-%m-%d-%H%M%S).tar.gz"
 cd "$(dirname "$0")/.."
 
 image=$(docker compose config --images postgres)
 volumes=()
 for service in postgres rustfs qdrant; do
   container=$(docker compose ps -aq "$service")
-  [ -n "$container" ] || { echo "Start Athena first: docker compose up -d --wait" >&2; exit 1; }
+  [ -n "$container" ] || { echo "Start Xinra first: docker compose up -d --wait" >&2; exit 1; }
   volumes+=(--volumes-from "$container:ro")
 done
 

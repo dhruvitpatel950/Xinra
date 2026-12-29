@@ -24,7 +24,7 @@ client = QdrantClient(
     url=settings.qdrant_url,
     api_key=settings.qdrant_api_key.get_secret_value() or None,
     timeout=30,
-    check_compatibility=False,  # this would need Qdrant when Athena starts
+    check_compatibility=False,  # this would need Qdrant when Xinra starts
 )
 
 
@@ -35,7 +35,7 @@ def prepare() -> None:
             COLLECTION,
             vectors_config=models.VectorParams(size=DIMENSIONS, distance=models.Distance.COSINE),
         )
-    # Not only for a new collection: Athena can stop between these steps. An existing index stays.
+    # Not only for a new collection: Xinra can stop between these steps. An existing index stays.
     text = models.TextIndexParams(
         type=models.TextIndexType.TEXT,
         tokenizer=models.TokenizerType.CODE,  # finds "select_related" and "HTTPServer" by their parts

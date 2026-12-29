@@ -25,12 +25,12 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-window p-4 text-ink">
-      <title>{isNew ? 'Create an account | Athena' : 'Log in | Athena'}</title>
+      <title>{isNew ? 'Create an account | Xinra' : 'Log in | Xinra'}</title>
       <div className="w-full max-w-[380px] rounded-xl border border-line bg-sheet p-8 shadow-sheet max-md:p-6">
         <Mark className="-ml-0.5 size-10" />
-        <h1 className="title mt-5">{isNew ? 'Create an account' : 'Log in to Athena'}</h1>
+        <h1 className="title mt-5">{isNew ? 'Create an account' : 'Log in to Xinra'}</h1>
         <p className="mt-2 text-sm leading-6 text-soft">
-          {isNew ? 'Athena becomes your personal assistant.' : 'Your personal assistant.'}
+          {isNew ? 'Xinra becomes your personal assistant.' : 'Your personal assistant.'}
         </p>
 
         <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
@@ -47,7 +47,7 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
           </label>
           {isNew && (
             <>
-              <p className="-mt-2 text-[13px] text-muted">Athena calls you by this name.</p>
+              <p className="-mt-2 text-[13px] text-muted">Xinra calls you by this name.</p>
               <label className="text-[13px] font-medium">
                 Email
                 <input name="email" type="email" autoComplete="email" required maxLength={254} className={field} />

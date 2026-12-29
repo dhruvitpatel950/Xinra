@@ -1,4 +1,4 @@
-"""The one MCP server of Athena. The chat calls it in this process, and other programs call it at /mcp."""
+"""The one MCP server of Xinra. The chat calls it in this process, and other programs call it at /mcp."""
 
 import functools
 import logging
@@ -21,7 +21,7 @@ from app.services.knowledge import search
 
 logger = logging.getLogger(__name__)
 
-server = FastMCP("athena", mask_error_details=True)
+server = FastMCP("Xinra MCP Server", mask_error_details=True)
 
 # The chat sets the user here. At /mcp, the login token gives the user. The model never does.
 _user_id: ContextVar[int | None] = ContextVar("user_id", default=None)
@@ -134,7 +134,7 @@ async def list_documents() -> list[DocumentInfo]:
 async def get_outline(
     document_id: Annotated[Id, Field(description="An ID from list_documents.")],
 ) -> list[Section]:
-    """List the chapters of one document, with their IDs and PDF pages. It is empty if Athena found none."""
+    """List the chapters of one document, with their IDs and PDF pages. It is empty if Xinra found none."""
     document = await documents.get(_user(), document_id)
     return [Section.model_validate(section) for section in document.sections]
 

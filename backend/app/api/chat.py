@@ -60,7 +60,7 @@ async def send_message(request: ChatRequest, user: CurrentUser) -> AsyncIterator
         yield _error(error.code, error.message, error.retryable)
     except SQLAlchemyError as error:
         logger.error("database not available error=%s", type(error).__name__)
-        message = "Athena's database is not available. Check that it is running."
+        message = "Xinra's database is not available. Check that it is running."
         yield _error("no_database", message, True)
     else:
         yield ServerSentEvent(event="message_completed", data={})

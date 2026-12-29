@@ -144,7 +144,7 @@ def test_password_reset_keeps_the_data_and_stops_old_logins(monkeypatch, db):
     assert old.get(f"{AUTH}/me").status_code == 401
 
 
-def test_athena_knows_whose_assistant_it_is(monkeypatch, db):
+def test_xinra_knows_whose_assistant_it_is(monkeypatch, db):
     seen = []
 
     async def stream_reply(instructions, history, **options):

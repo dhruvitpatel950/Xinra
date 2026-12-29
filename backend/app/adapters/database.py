@@ -51,7 +51,7 @@ class User(SQLModel, table=True):
     )
 
     id: int | None = _id()
-    display_name: str = Field(sa_type=Text)  # the username, and how Athena calls the person
+    display_name: str = Field(sa_type=Text)  # the username, and how Xinra calls the person
     email: str | None = Field(default=None, sa_type=Text)
     password_hash: str | None = Field(default=None, sa_type=Text)  # empty: can be registered
     created_at: datetime | None = _now()
@@ -189,7 +189,7 @@ class Note(SQLModel, table=True):
     created_at: datetime | None = _now()
 
 
-# shortcut: a new connection for each use, add a pool when many people use Athena at the same time
+# shortcut: a new connection for each use, add a pool when many people use Xinra at the same time
 engine = create_async_engine(
     URL.create(
         "postgresql+psycopg",

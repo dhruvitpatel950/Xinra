@@ -62,14 +62,14 @@ export default function Summary({ bookId }: { bookId: number }) {
       ) : book.running ? (
         <p role="status" className="text-sm leading-5 text-soft tabular-nums">
           {done < book.sections.length
-            ? `Athena is reading chapter ${done + 1} of ${book.sections.length}.`
-            : 'Athena is writing the summary of the book.'}{' '}
+            ? `Xinra is reading chapter ${done + 1} of ${book.sections.length}.`
+            : 'Xinra is writing the summary of the book.'}{' '}
           You can leave this page.
         </p>
       ) : (
         <>
           <p className="text-sm leading-5 text-soft">
-            Athena can write a compact summary of the book and of each chapter. This sends the{' '}
+            Xinra can write a compact summary of the book and of each chapter. This sends the{' '}
             {done ? 'text of the missing chapters' : 'full text of the book'} to {book.provider}
             {cost}.
           </p>

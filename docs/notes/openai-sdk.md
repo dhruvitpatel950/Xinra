@@ -2,7 +2,7 @@
 
 What OpenAI offers, which fields matter, and when to use each part.
 
-**Checked on 2026-12-25** against the official docs and Python SDK `openai` 3.76.1, the version in Athena. Prices, models, and features change often. Before you build something, open the linked official page.
+**Checked on 2026-12-25** against the official docs and Python SDK `openai` 3.76.1, the version in Xinra. Prices, models, and features change often. Before you build something, open the linked official page.
 
 **How to use this note:** start with [section 1](#1-which-api-do-i-need) to find the right API. Then read only that section.
 
@@ -30,7 +30,7 @@ What OpenAI offers, which fields matter, and when to use each part.
 20. [Privacy and safety](#20-privacy-and-safety)
 21. [Endpoint and SDK list](#21-endpoint-and-sdk-list)
 22. [Retired: do not use](#22-retired-do-not-use)
-23. [What this means for Athena](#23-what-this-means-for-athena)
+23. [What this means for Xinra](#23-what-this-means-for-xinra)
 24. [Official links](#24-official-links)
 
 ---
@@ -340,7 +340,7 @@ You pay for the full history as input each time, with all three ways. `previous_
 
 **When the history gets long:**
 
-- Send only the last messages. Athena does this.
+- Send only the last messages. Xinra does this.
 - Use compaction. OpenAI replaces old history with a short, encrypted item:
 
 ```python
@@ -605,7 +605,7 @@ client.vector_stores.files.upload_and_poll(vector_store_id=store.id, file=open("
 found = client.vector_stores.search(vector_store_id=store.id, query="What is a mutex?")
 ```
 
-| | Your own RAG (Athena) | OpenAI vector stores |
+| | Your own RAG (Xinra) | OpenAI vector stores |
 |---|---|---|
 | Work | More | Very little |
 | Control over chunks and pages | Full | Small: chunk size and overlap only |
@@ -652,7 +652,7 @@ with open("meeting.mp3", "rb") as audio:
         model="gpt-transcribe",
         file=audio,
         languages=["en", "hi"],
-        keywords=["Athena", "Qdrant"],
+        keywords=["Xinra", "Qdrant"],
     )
 print(transcript.text)
 ```
@@ -945,28 +945,28 @@ The SDK still contains code for some of these. Old tutorials and AI assistants s
 | February 10, 2027 | `gpt-image-2` | `gpt-image-2.6-flare` or `gpt-image-2.6-sunburst` |
 | February 26, 2027 | `whisper-1`, `gpt-4o-transcribe`, `/audio/translations` | `gpt-transcribe`, `gpt-realtime-translate` |
 
-## 23. What this means for Athena
+## 23. What this means for Xinra
 
-This table shows ideas, not decisions. The [blueprint](../ATHENA_MASTER_BLUEPRINT.md) holds the plan.
+This table shows ideas, not decisions. The [blueprint](../XINRA_MASTER_BLUEPRINT.md) holds the plan.
 
 Chat now uses `zai-org/GLM-5.3-Flash` from Together AI, which supports the same Responses API and the same SDK. Together AI ignores `store` and `service_tier`. With `CHAT_MODEL=gpt-6-luna`, chat uses OpenAI again.
 
-| OpenAI feature | Athena |
+| OpenAI feature | Xinra |
 |---|---|
 | Responses with streaming | **Used now** |
-| `store=False` | **Used now.** Chats live in Athena's PostgreSQL |
+| `store=False` | **Used now.** Chats live in Xinra's PostgreSQL |
 | `service_tier="default"` | **Used now**, so the price is always the normal one |
 | `reasoning.effort="low"` | **Used now**, for fast chat |
 | Usage and cached tokens | **Used now**, on the Costs page |
 | Embeddings | **Chosen for Phase 3:** `text-embedding-3-small`. The full text of every document goes to OpenAI |
 | Batch API | Possible for embedding many books at half price |
-| Function calling | Possible for Athena's own MCP tools. OpenAI cannot reach a server on your computer directly |
+| Function calling | Possible for Xinra's own MCP tools. OpenAI cannot reach a server on your computer directly |
 | Structured Outputs, Decisions | Possible for routing and for checking answers |
-| Vector stores, Conversations | Not needed. Athena keeps its own data in Qdrant and PostgreSQL |
+| Vector stores, Conversations | Not needed. Xinra keeps its own data in Qdrant and PostgreSQL |
 | Moderation | Not needed for one owner |
 | Voice | Later |
 
-**If you change the model to `gpt-6.2-sol`:** it does not cache top-level `instructions`, which Athena uses. Athena's rules are short, so this costs very little today. If they grow, move them to a `developer` message.
+**If you change the model to `gpt-6.2-sol`:** it does not cache top-level `instructions`, which Xinra uses. Xinra's rules are short, so this costs very little today. If they grow, move them to a `developer` message.
 
 ## 24. Official links
 

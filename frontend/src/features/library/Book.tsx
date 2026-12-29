@@ -200,7 +200,7 @@ export default function Book({ open, name, onNewChat, onStarted, onDeleted }: Pr
                 {book.status === 'no_file' ? (
                   <p>Add the PDF of this book to ask questions about it.</p>
                 ) : isWaiting(book) ? (
-                  <p role="status">Athena is reading this PDF. You can ask about it when this is finished.</p>
+                  <p role="status">Xinra is reading this PDF. You can ask about it when this is finished.</p>
                 ) : (
                   <div className="notice">
                     <p>{book.error_message}</p>
@@ -217,7 +217,7 @@ export default function Book({ open, name, onNewChat, onStarted, onDeleted }: Pr
               <Summary bookId={id} />
             ) : (
               <p className="p-4 text-sm leading-5 text-soft">
-                Athena can summarize this book after it has read the PDF.
+                Xinra can summarize this book after it has read the PDF.
               </p>
             )}
           </section>

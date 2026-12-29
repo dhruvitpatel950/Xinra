@@ -2,7 +2,7 @@
 
 How to work with a database in Python through SQLModel, and the parts of SQLAlchemy that you need with it.
 
-**Checked on 2026-12-26** against the official docs and the versions in Athena: `sqlmodel` 0.0.52, `sqlalchemy` 2.1.10, `alembic` 1.20.1, and PostgreSQL 18. All Python examples were run. They build on each other, so run them from top to bottom.
+**Checked on 2026-12-26** against the official docs and the versions in Xinra: `sqlmodel` 0.0.52, `sqlalchemy` 2.1.10, `alembic` 1.20.1, and PostgreSQL 18. All Python examples were run. They build on each other, so run them from top to bottom.
 
 **How to use this note:** start with [section 1](#1-what-do-i-need) to find the right part. Then read only that section. Read the [Pydantic notes](pydantic.md) first if models are new to you.
 
@@ -29,7 +29,7 @@ How to work with a database in Python through SQLModel, and the parts of SQLAlch
 19. [Speed and safety](#19-speed-and-safety)
 20. [Common mistakes](#20-common-mistakes)
 21. [SQLModel or plain SQLAlchemy?](#21-sqlmodel-or-plain-sqlalchemy)
-22. [How Athena uses SQLModel](#22-how-athena-uses-sqlmodel)
+22. [How Xinra uses SQLModel](#22-how-xinra-uses-sqlmodel)
 23. [Official links](#23-official-links)
 
 ---
@@ -213,7 +213,7 @@ with Session(engine) as session:
 
 ### Who fills the default: Python or the database?
 
-`default_factory` runs in Python. `server_default` runs in the database, so it also works for rows that another program adds. Athena uses `server_default` for times.
+`default_factory` runs in Python. `server_default` runs in the database, so it also works for rows that another program adds. Xinra uses `server_default` for times.
 
 ## 6. Sessions: talk to the database
 
@@ -609,7 +609,7 @@ def create_user(data: UserCreate) -> UserPublic:
 | Way | How | Good for |
 |---|---|---|
 | Dependency | `Depends(get_session)`: one session for each request | Most CRUD apps. The way in the tutorial |
-| In the service | The service opens and closes it | Long streams, and code without FastAPI. **Athena does this** |
+| In the service | The service opens and closes it | Long streams, and code without FastAPI. **Xinra does this** |
 
 An AI answer can stream for a minute. With the dependency, the session stays open during that time.
 
@@ -642,7 +642,7 @@ target_metadata = SQLModel.metadata
 
 **Good to know:**
 
-- **Add `import sqlmodel` to `script.py.mako`**, the template for new scripts. Scripts for `str` and `datetime` columns contain SQLModel types, so without this line they stop with a `NameError`. Athena's template has it.
+- **Add `import sqlmodel` to `script.py.mako`**, the template for new scripts. Scripts for `str` and `datetime` columns contain SQLModel types, so without this line they stop with a `NameError`. Xinra's template has it.
 - A new required column on a table with rows needs a `server_default`.
 - Never change a script that already ran on real data. Write a new one.
 - Make a backup before you migrate important data.
@@ -759,7 +759,7 @@ print(select(books.c.title).where(books.c.id == 1))
 
 **Lock the version** (`sqlmodel==0.0.52`), and read the release notes before an update. For example, version 0.0.45 changed how dates are saved.
 
-## 22. How Athena uses SQLModel
+## 22. How Xinra uses SQLModel
 
 | Part | Where |
 |---|---|

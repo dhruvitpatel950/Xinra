@@ -5,13 +5,13 @@ from app.core.security import WebApp
 
 
 def test_web_page_blocks_other_websites(tmp_path):
-    (tmp_path / "index.html").write_text("Athena")
+    (tmp_path / "index.html").write_text("Xinra")
     app = FastAPI()
     app.mount("/", WebApp(directory=tmp_path, html=True))
 
     response = TestClient(app).get("/")
 
-    assert response.text == "Athena"
+    assert response.text == "Xinra"
     assert "default-src 'self'" in response.headers["content-security-policy"]
 
 
@@ -31,12 +31,12 @@ def test_browser_checks_for_a_new_version(tmp_path):
 
 
 def test_screen_addresses_open_the_web_app(tmp_path):
-    (tmp_path / "index.html").write_text("Athena")
+    (tmp_path / "index.html").write_text("Xinra")
     app = FastAPI()
     app.mount("/", WebApp(directory=tmp_path, html=True))
     client = TestClient(app)
 
     for path in ("/dashboard", "/dashboard/", "/library", "/library/3", "/chat/12"):
-        assert client.get(path).text == "Athena"
+        assert client.get(path).text == "Xinra"
     for path in ("/other", "/chat/x", "/chat/12/x", "/library/x"):
         assert client.get(path).status_code == 404

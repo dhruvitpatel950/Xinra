@@ -26,16 +26,16 @@ def saved(client, conversation_id):
 
 def test_saves_and_continues_a_conversation(client, monkeypatch, db):
     calls = fake_model(monkeypatch, "Hi", " there")
-    chat_id = send(client, "Hello,\n  Athena")
+    chat_id = send(client, "Hello,\n  Xinra")
     assert send(client, "More", chat_id) == chat_id
 
     assert calls[1] == [
-        {"role": "user", "content": "Hello,\n  Athena"},
+        {"role": "user", "content": "Hello,\n  Xinra"},
         {"role": "assistant", "content": "Hi there"},
         {"role": "user", "content": "More"},
     ]
     assert len(saved(client, chat_id)) == 4
-    assert client.get(CONVERSATIONS).json() == [{"id": chat_id, "title": "Hello, Athena", "document_id": None}]
+    assert client.get(CONVERSATIONS).json() == [{"id": chat_id, "title": "Hello, Xinra", "document_id": None}]
 
 
 def test_sends_only_recent_history(client, monkeypatch, db):

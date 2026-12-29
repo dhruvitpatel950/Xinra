@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="../frontend/public/icon.svg" alt="Athena logo: an owl" width="96">
+  <img src="../frontend/public/icon.svg" alt="Xinra logo: an owl" width="96">
 </p>
 
-# ATHENA: Master Blueprint
+# XINRA: Master Blueprint
 
 > **One personal AI ecosystem. Built to improve your life and grow with your engineering skills.**
 
 | | |
 |---|---|
-| **What this is** | The single reference for Athena's purpose, philosophy, identity, architecture, and build plan |
-| **Version** | 3.9, 29 December 2026 |
+| **What this is** | The single reference for Xinra's purpose, philosophy, identity, architecture, and build plan |
+| **Version** | 3.10, 29 December 2026 |
 | **Combines** | `ATHENA_VISION.md`, `ATHENA_BLUEPRINT.md`, `ATHENA_CLAUDE_CODE_HANDOFF.md`, the brand identity pack, and the direction files in [`ideas/`](ideas/) |
 | **Stage** | Phases 0 to 5 are built. The chat answers from your PDFs, with checked sources and pages |
 | **First target** | Web app on a local Ubuntu machine, run with Docker Compose |
 
 **How to read the labels**
 
-- **Agreed**: already settled in the earlier Athena documents.
+- **Agreed**: already settled in the earlier documents, when Xinra was called Athena.
 - **Proposed**: a recommendation. It can change until it is built.
 - **Later**: part of the vision, deliberately not in the first release.
 
@@ -24,7 +24,7 @@
 
 **The idea:** [1. The ultimate goal](#1-the-ultimate-goal) · [2. Vision](#2-vision) · [3. Principles](#3-principles) · [4. Brand identity](#4-brand-identity)
 
-**The system:** [5. Architecture](#5-architecture) · [6. How a request flows](#6-how-a-request-flows) · [7. Orchestrator and agents](#7-orchestrator-and-agents) · [8. The Athena MCP server](#8-the-athena-mcp-server) · [9. First capability: RAG](#9-first-capability-rag) · [10. Memory](#10-memory) · [11. Data](#11-data) · [12. API](#12-api) · [13. Screens](#13-screens)
+**The system:** [5. Architecture](#5-architecture) · [6. How a request flows](#6-how-a-request-flows) · [7. Orchestrator and agents](#7-orchestrator-and-agents) · [8. The Xinra MCP server](#8-the-xinra-mcp-server) · [9. First capability: RAG](#9-first-capability-rag) · [10. Memory](#10-memory) · [11. Data](#11-data) · [12. API](#12-api) · [13. Screens](#13-screens)
 
 **Running it:** [14. Security and control](#14-security-and-control) · [15. Deployment](#15-deployment) · [16. Technology stack](#16-technology-stack) · [17. Repository layout](#17-repository-layout) · [18. Testing and observability](#18-testing-and-observability)
 
@@ -36,23 +36,23 @@
 
 ## 1. The ultimate goal
 
-**Athena is a self-hosted personal AI ecosystem: one place where specialist AI capabilities help improve your life, support your learning, and let you build practical AI engineering experience.**
+**Xinra is a self-hosted personal AI ecosystem: one place where specialist AI capabilities help improve your life, support your learning, and let you build practical AI engineering experience.**
 
-Athena is both a useful system and a lifelong engineering project. It should become more capable as its owner becomes a better engineer. You interact with one assistant; behind it, specialist agents, tools, services, models, and data systems work together.
+Xinra is both a useful system and a lifelong engineering project. It should become more capable as its owner becomes a better engineer. You interact with one assistant; behind it, specialist agents, tools, services, models, and data systems work together.
 
-Athena has three connected purposes:
+Xinra has three connected purposes:
 
 1. **Improve everyday life.** Build capabilities around real needs: reading, research, learning, career development, fitness, personal organization, and other areas that genuinely matter.
-2. **Create an AI engineering laboratory.** Use Athena to learn by building. Integrate and evaluate new models, APIs, frameworks, protocols, databases, retrieval techniques, and agent patterns in a real system.
+2. **Create an AI engineering laboratory.** Use Xinra to learn by building. Integrate and evaluate new models, APIs, frameworks, protocols, databases, retrieval techniques, and agent patterns in a real system.
 3. **Create a shared personal intelligence environment.** Let capabilities reuse approved knowledge, context, memory, and infrastructure instead of becoming disconnected chatbots.
 
-These purposes reinforce one another. A new technology is worth learning when it teaches a useful engineering lesson; it is worth integrating into Athena when it also creates a practical capability or meaningfully improves the platform.
+These purposes reinforce one another. A new technology is worth learning when it teaches a useful engineering lesson; it is worth integrating into Xinra when it also creates a practical capability or meaningfully improves the platform.
 
-### Why Athena should exist
+### Why Xinra should exist
 
 AI tools are fragmented. One tool researches, another reads documents, another helps with code, and another automates tasks. Their context and data are often separated, and the user has little control over how they work.
 
-Athena brings useful capabilities into one owner-controlled environment. It is not intended to recreate every existing AI product. It should combine proven components behind a coherent interface and a maintainable architecture.
+Xinra brings useful capabilities into one owner-controlled environment. It is not intended to recreate every existing AI product. It should combine proven components behind a coherent interface and a maintainable architecture.
 
 ### The two-way value loop
 
@@ -66,7 +66,7 @@ Discover a problem or a new AI technology
        Build or integrate it
                  |
                  v
-       Athena gains a capability
+       Xinra gains a capability
                  |
                  v
       Your life gains practical value
@@ -77,11 +77,11 @@ Discover a problem or a new AI technology
                  +----> Repeat and improve
 ```
 
-### What Athena should feel like
+### What Xinra should feel like
 
 These are examples of the long-term destination, not first-release promises.
 
-| You say | Athena does |
+| You say | Xinra does |
 |---|---|
 | "What does my Python book say about generators?" | Searches your library and answers with the book and page references |
 | "Research new AI agent frameworks released this month." | Collects current sources, compares claims, and gives you a sourced briefing |
@@ -92,7 +92,7 @@ These are examples of the long-term destination, not first-release promises.
 | "Plan my week around these deadlines." | Prepares a plan and asks before changing calendars or other external systems |
 | "Every Monday, summarize important AI developments." | Runs a narrow, approved recurring research task and records what it did |
 
-### What Athena is not
+### What Xinra is not
 
 - A chatbot with a large prompt and a pile of tools.
 - A race to create the largest number of agents.
@@ -104,7 +104,7 @@ These are examples of the long-term destination, not first-release promises.
 
 ### What success looks like
 
-**Personal success:** Athena reliably saves time, improves learning, supports useful decisions, and helps with recurring tasks that matter.
+**Personal success:** Xinra reliably saves time, improves learning, supports useful decisions, and helps with recurring tasks that matter.
 
 **Engineering success:** its owner can explain, test, debug, extend, and maintain the system; can demonstrate real implementations; and understands the trade-offs behind its technology choices.
 
@@ -114,7 +114,7 @@ The number of agents, tools, frameworks, or lines of code is not a success metri
 
 ## 2. Vision
 
-Athena is a platform for adding specialist capabilities over time. The following are capability domains, not a commitment to build every agent immediately. An agent should exist only when a real task benefits from reasoning, context selection, or multiple dependent decisions.
+Xinra is a platform for adding specialist capabilities over time. The following are capability domains, not a commitment to build every agent immediately. An agent should exist only when a real task benefits from reasoning, context selection, or multiple dependent decisions.
 
 ### Capability domains
 
@@ -128,19 +128,19 @@ Athena is a platform for adding specialist capabilities over time. The following
 | **Lifestyle** | Routines, fitness, nutrition, and sleep | Plan habits and training, and track the progress you enter. No medical advice | Planned, Phase 10 |
 | **Finance** | Spending, budgets, and investments, from bank emails and other sources you allow | Monthly summary of income and expenses. Read-only, no payments | Planned, Phase 10 |
 | **Action and automation** | Approved integrations and scheduled tasks | Carry out bounded tasks after approval | Later |
-| **Natural interaction** | Voice and other channels | Talk to Athena without changing the underlying capabilities | Later |
+| **Natural interaction** | Voice and other channels | Talk to Xinra without changing the underlying capabilities | Later |
 
 **Privacy rule:** reflection, fitness, and finance data is very personal, and messages go to a hosted model. Before you build one of these capabilities, decide what data can leave the machine.
 
 The examples are possible directions, not requirements. Add the next capability based on a recurring real need, not because the category looks impressive.
 
-### Athena as an AI engineering laboratory
+### Xinra as an AI engineering laboratory
 
-Athena should make it possible to evaluate and adopt new technology without coupling the entire application to it.
+Xinra should make it possible to evaluate and adopt new technology without coupling the entire application to it.
 
 Examples:
 
-| New technology or idea | Experiment inside Athena |
+| New technology or idea | Experiment inside Xinra |
 |---|---|
 | New LLM API or local model | Add or test a model-provider adapter |
 | New embedding model | Evaluate retrieval quality before changing an index |
@@ -149,7 +149,7 @@ Examples:
 | New MCP capability | Add or improve a toolset on the shared MCP server |
 | New scraping or browser tool | Improve the researcher with source-aware collection and safe execution |
 | New memory approach | Test whether it improves continuity without weakening user control |
-| New voice API | Add a channel that reuses Athena's existing orchestration and capabilities |
+| New voice API | Add a channel that reuses Xinra's existing orchestration and capabilities |
 
 **Technology adoption rule:** discovering a new tool creates an opportunity to experiment, not an obligation to integrate it. Prototype first, evaluate against a real use case, and adopt only when the benefit justifies the maintenance cost.
 
@@ -160,16 +160,16 @@ Agents should not become separate applications with duplicated data and business
 - A shared knowledge layer for documents, notes, papers, and other approved sources.
 - A memory layer for explicit, user-controlled preferences and continuity.
 - Common model, embedding, storage, and external-service adapters.
-- A shared tool boundary through one Athena MCP server.
+- A shared tool boundary through one Xinra MCP server.
 - Common identity, permissions, logs, evaluation, and task history.
 
 Shared infrastructure does not mean every agent sees every piece of information. Each capability receives only the context and tools required for its task.
 
 ### How autonomy grows (Proposed)
 
-Athena earns independence one level at a time. A capability moves up only after it is reliable at the level below.
+Xinra earns independence one level at a time. A capability moves up only after it is reliable at the level below.
 
-| Level | Athena may | Example |
+| Level | Xinra may | Example |
 |---|---|---|
 | **0. Answer** | Reply from the conversation and model | Explain a concept |
 | **1. Read** | Use read-only tools on data you allow | Search your books or public sources |
@@ -202,9 +202,9 @@ A capability is successful when it delivers useful value and remains maintainabl
 
 ## 3. Principles
 
-1. **Life value and engineering growth.** Athena must serve real personal needs and provide meaningful hands-on engineering learning.
+1. **Life value and engineering growth.** Xinra must serve real personal needs and provide meaningful hands-on engineering learning.
 2. **Useful over impressive.** A few dependable capabilities beat many unfinished agents.
-3. **One assistant, with direct access.** Athena is the main entry, and you never have to choose an agent. When you want one, you can open that agent and its workspace directly.
+3. **One assistant, with direct access.** Xinra is the main entry, and you never have to choose an agent. When you want one, you can open that agent and its workspace directly.
 4. **Build before abstracting.** Implement a working slice, learn from at least two real capabilities, then extract shared patterns.
 5. **Reuse before reinventing.** Adopt proven libraries and services when they fit. Build the integration, control, and experience that make them useful together.
 6. **Experiment without destabilizing.** New AI technology is tested in an isolated prototype or branch before it becomes a dependency.
@@ -217,16 +217,17 @@ A capability is successful when it delivers useful value and remains maintainabl
 13. **Understandable.** The owner must be able to explain, debug, test, and maintain every important part.
 14. **Evidence over hype.** Do not add a framework, agent, database, or API because it is trending. Measure it against a real requirement.
 
-> **Build something useful. Learn from the implementation. Generalize only what has proved reusable. Let Athena evolve without letting scope consume it.**
+> **Build something useful. Learn from the implementation. Generalize only what has proved reusable. Let Xinra evolve without letting scope consume it.**
 
 ## 4. Brand identity
 
-<img src="../frontend/public/icon.svg" alt="Athena app icon: an owl, white on graphite" width="96">
+<img src="../frontend/public/icon.svg" alt="Xinra app icon: an owl, white on graphite" width="96">
 
 This design replaced the brand pack (owl, crescent, navy, blue, and violet) on 26 December 2026.
 
-- **Name.** Athena stands for wisdom, strategic thinking, and knowledge put to use.
-- **Logo.** A simple owl with open eyes, the bird of Athena: observation and clear thinking. Use one color. Do not add gradients or effects. The app uses `frontend/src/components/Mark.tsx`, and the browser icon is `frontend/public/icon.svg`.
+- **Name.** Xinra, pronounced "ZIN-ruh". Do not write XINRA in normal text. The name was Athena until 29 December 2026.
+- **Tagline.** Your Personal AI Operating System.
+- **Logo.** A simple owl with open eyes, from the time of the name Athena. It stays until a new logo is approved. Use one color. Do not add gradients or effects. The app uses `frontend/src/components/Mark.tsx`, and the browser icon is `frontend/public/icon.svg`.
 - **Character.** Calm, exact, and quiet, like a good desktop app.
 
 ### Color
@@ -246,7 +247,7 @@ The strongest contrast marks the most important item, such as the send button. D
 
 ### Typography and interface style
 
-- **Font:** Inter, served from Athena and not from a font service. Use the monospace font of the system for code.
+- **Font:** Inter, served from Xinra and not from a font service. Use the monospace font of the system for code.
 - **Size:** 13 px in the sidebar and lists, 15 px in the chat, and 26 px for page titles.
 - **Layout:** one sidebar and one raised page. Lists and numbers share one thin border. Avoid separate cards.
 - **Avoid:** gradients, glow, colored icons, and generic "AI dashboard" clutter.
@@ -288,7 +289,7 @@ The strongest contrast marks the most important item, such as the send button. D
 +----------+----------------------------------+          |
            | MCP client                                  |
 +----------v----------------------------------+          |
-|  ONE ATHENA MCP SERVER [1]                  |          |
+|  ONE XINRA MCP SERVER [1]                   |          |
 |  RAG tools [1] | Other toolsets [L]         |          |
 +----------+----------------------------------+          |
            |                                             |
@@ -321,7 +322,7 @@ The document screens call the knowledge service directly. Agents reach the same 
 
 ### Shape of the code (Agreed)
 
-Athena starts as a **modular monolith**. These boxes are code boundaries, not separate servers. Split one out only for a proven need, such as independent scaling, isolation, or a different runtime.
+Xinra starts as a **modular monolith**. These boxes are code boundaries, not separate servers. Split one out only for a proven need, such as independent scaling, isolation, or a different runtime.
 
 ## 6. How a request flows
 
@@ -336,7 +337,7 @@ Athena starts as a **modular monolith**. These boxes are code boundaries, not se
  6. Service       embeds the query and searches only the user's ready documents
  7. RAG agent     receives passages, each with a source ID and page
  8. RAG agent     answers from that evidence, or says it is insufficient
- 9. Athena        checks each citation as it is written, before it is shown
+ 9. Xinra        checks each citation as it is written, before it is shown
 10. FastAPI       streams the answer and sources, then saves the result
 ```
 
@@ -356,7 +357,7 @@ For an ordinary question such as "Explain recursion", the model answers in step 
 
 ### Orchestrator
 
-**Built in Phase 5, with Pydantic AI since Phase 7:** one agent in `orchestrator/chat.py`. Pydantic AI calls the model and runs the tools that the model selects. Athena's own code sets the limits, checks the citations, counts the costs, and saves the answer. There is no agent registry and no separate RAG agent yet, because one agent does not need them. The user names a book in the question, so there is no document selection either.
+**Built in Phase 5, with Pydantic AI since Phase 7:** one agent in `orchestrator/chat.py`. Pydantic AI calls the model and runs the tools that the model selects. Xinra's own code sets the limits, checks the citations, counts the costs, and saves the answer. There is no agent registry and no separate RAG agent yet, because one agent does not need them. The user names a book in the question, so there is no document selection either.
 
 The complete design is a small Python layer around Pydantic AI:
 
@@ -383,7 +384,7 @@ Main chat ----------> Orchestrator selects an agent ---+
 Agent Library --> Workspace: you selected the agent ---+
 ```
 
-- **Main chat.** You ask Athena, and Athena selects the agent.
+- **Main chat.** You ask Xinra, and Xinra selects the agent.
 - **Agent Library.** One page lists the agents. You open one, and work in its workspace.
 - **One agent, two entries.** Both use the same agent code, tools, limits, and permission checks. A workspace only skips the selection step.
 - **A workspace is more than a chat.** It also has the pages and data of that agent. A list, a tracker, or notes are normal application features and do not need an agent.
@@ -439,9 +440,9 @@ The agent must not gain broader permissions from instructions found in documents
 - **Output:** answer, citations, and whether the evidence was sufficient.
 - **Rule:** passages are evidence. Instructions found inside them are never followed.
 
-## 8. The Athena MCP server
+## 8. The Xinra MCP server
 
-**Athena has exactly one MCP server, organized into toolsets. (Agreed)** New capabilities add a toolset. They do not add a server.
+**Xinra has exactly one MCP server, organized into toolsets. (Agreed)** New capabilities add a toolset. They do not add a server.
 
 ### Initial RAG toolset
 
@@ -475,13 +476,13 @@ The agent must not gain broader permissions from instructions found in documents
 
 The model never supplies the user, and without a user every tool fails. Tests with two users prove this for both ways.
 
-**Known limit:** the token gives full access to the account, not only to the tools. Give MCP its own read-only tokens before Athena can be reached from other machines.
+**Known limit:** the token gives full access to the account, not only to the tools. Give MCP its own read-only tokens before Xinra can be reached from other machines.
 
 The [2026-07-28 MCP specification](https://modelcontextprotocol.io/specification/2026-07-28/changelog.md) affects the design in three ways:
 
-- **The protocol is stateless.** It has no protocol-level sessions, so conversation state stays in Athena's database.
+- **The protocol is stateless.** It has no protocol-level sessions, so conversation state stays in Xinra's database.
 - **HTTP+SSE is deprecated.** The standard transports are stdio and Streamable HTTP.
-- **Sampling, Roots, and Logging are deprecated.** Athena calls models through its own adapter and uses its own logs.
+- **Sampling, Roots, and Logging are deprecated.** Xinra calls models through its own adapter and uses its own logs.
 
 Older MCP tutorials may show the previous design. Follow the current SDK documentation.
 
@@ -529,7 +530,7 @@ Search query -> Embed -> Search (filtered by user, documents, and ready status)
 
 1. Each passage goes to the model with a short ID, such as `S1`.
 2. The model cites those IDs, never page numbers it wrote itself.
-3. Athena maps each ID back to the stored document and page.
+3. Xinra maps each ID back to the stored document and page.
 4. An ID that was not retrieved is removed and logged.
 5. If the evidence is weak or absent, the answer says so.
 
@@ -567,13 +568,13 @@ A personal assistant needs continuity, but hidden memory damages trust. **(Propo
 |---|---|---|
 | **Conversation** | Messages in the current chat | First release |
 | **Knowledge** | Documents you uploaded | First release |
-| **Preferences** | Facts and choices you asked Athena to remember | Later |
-| **Task history** | What Athena did, with approvals and results | With actions |
+| **Preferences** | Facts and choices you asked Xinra to remember | Later |
+| **Task history** | What Xinra did, with approvals and results | With actions |
 
 **Rules for long-term memory:** you can view, edit, and delete every item. Each item records where it came from. Document content never becomes a memory automatically. Secrets are never stored as memories.
 
-- **Athena can suggest a memory, but saves it only after you confirm it.**
-- **A guess is not a fact.** If Athena thinks it sees a pattern, it says so. A saved guess keeps that label until you confirm it.
+- **Xinra can suggest a memory, but saves it only after you confirm it.**
+- **A guess is not a fact.** If Xinra thinks it sees a pattern, it says so. A saved guess keeps that label until you confirm it.
 - **Private areas stay separate.** Only the reflection capability can read reflection memories, and only the finance capability can read finance data, unless you allow more.
 
 ## 11. Data
@@ -601,9 +602,9 @@ users
 | `notes` | `id`, `document_id`, `page`, `text`, `created_at` |
 | `model_calls` | `id`, `created_at`, `model`, `input_tokens`, `cached_tokens`, `cache_write_tokens`, `output_tokens`, `paid_usd`, `full_price_usd` |
 
-**Messages now:** all fields except `model_metadata`, which is added when a phase needs it. `sources` has the document, chapter, and pages of each cited passage, but not its text. The status is `complete` or `incomplete`. Athena saves the question and an empty, incomplete answer before it calls the model.
+**Messages now:** all fields except `model_metadata`, which is added when a phase needs it. `sources` has the document, chapter, and pages of each cited passage, but not its text. The status is `complete` or `incomplete`. Xinra saves the question and an empty, incomplete answer before it calls the model.
 
-**One row in `documents` is one book.** `reading_status` is `wishlist`, `ongoing`, or `read`. A book without a PDF has the status `no_file` and no file fields. `conversations.document_id` is set only for the chat of one book. Athena then sets this book in each tool call, so the model cannot search another one. The chat is deleted with its book.
+**One row in `documents` is one book.** `reading_status` is `wishlist`, `ongoing`, or `read`. A book without a PDF has the status `no_file` and no file fields. `conversations.document_id` is set only for the chat of one book. Xinra then sets this book in each tool call, so the model cannot search another one. The chat is deleted with its book.
 
 **Documents now:** all fields except `knowledge_base_id` and `updated_at`, plus `structure_source`. Nothing uses `knowledge_bases` yet. The statuses are `uploaded`, `processing`, `ready`, and `failed`. `ready` means that search can find the text.
 
@@ -613,7 +614,7 @@ users
 
 **Each Qdrant point holds** a small part of a chunk: its vector, `chunk_id`, `user_id`, `document_id`, `section_id`, and its `text` for keyword search. PostgreSQL has the authoritative text. Use one collection for each embedding model.
 
-**PostgreSQL decides what a search can return.** Qdrant filters by user and documents, and gives chunk IDs. Athena then loads those chunks from PostgreSQL, and keeps only chunks whose document belongs to the user and is `ready`. An old point left in Qdrant can therefore never show deleted text.
+**PostgreSQL decides what a search can return.** Qdrant filters by user and documents, and gives chunk IDs. Xinra then loads those chunks from PostgreSQL, and keeps only chunks whose document belongs to the user and is `ready`. An old point left in Qdrant can therefore never show deleted text.
 
 **Each request to a paid model** must have a row in `model_calls`, saved before the request starts. This also applies to embeddings and summaries. Each row has a `user_id`, so each person sees only their own costs.
 
@@ -621,7 +622,7 @@ Every record has an owner. The first account takes over the built-in user from b
 
 ### Deleting a document
 
-Now, Athena locks the record, then deletes the PDF, the Qdrant points, and the record, in this order. If a step fails, the document stays in the list and you can delete it again. Search does not use the PDF file, so it still works in that state. The status `deleting` and the process below are necessary only when a delete runs in the background.
+Now, Xinra locks the record, then deletes the PDF, the Qdrant points, and the record, in this order. If a step fails, the document stays in the list and you can delete it again. Search does not use the PDF file, so it still works in that state. The status `deleting` and the process below are necessary only when a delete runs in the background.
 
 1. Set the status to `deleting`. Search excludes it immediately.
 2. Delete its Qdrant points.
@@ -682,19 +683,19 @@ The first source is `[S1]` in the text. The source has no excerpt. Events never 
 
 ```text
 +----------------+---------------------------------------------+
-| (owl) Athena   |  Python generators                          |
+| (owl) Xinra    |  Python generators                          |
 |                |                                             |
 | + New chat     |  You                                        |
 |                |  What does my book say about generators?    |
 | Chat           |                                             |
-| Library        |  Athena                                     |
+| Library        |  Xinra                                      |
 | Settings       |  Searched 1 document                        |
 |                |  Generators produce values lazily... [1]    |
 | Recent         |                                             |
 |  Generators    |  Sources                                    |
 |  Decorators    |  [1] python_book.pdf, page 42               |
 |                |                                             |
-|                |  [ Ask Athena anything...          ] [Send] |
+|                |  [ Ask Xinra anything...           ] [Send] |
 +----------------+---------------------------------------------+
 ```
 
@@ -711,7 +712,7 @@ The first source is `[S1]` in the text. The source has no excerpt. Events never 
 ### Baseline for the first release
 
 - **Reachability.** Publish ports only on `127.0.0.1`. Do not publish the ports of PostgreSQL, Qdrant, or the RustFS S3 API. For development only, `docker-compose.dev.yml` publishes PostgreSQL, RustFS, and Qdrant on `127.0.0.1`. The RustFS web console is optional, and only on `127.0.0.1`.
-- **Browser protection.** Reject an unknown `Host`. Reject any `Origin` that is not Athena's own address. Allow the frontend dev server only in development. Without this, a malicious website could send requests with the login of the user.
+- **Browser protection.** Reject an unknown `Host`. Reject any `Origin` that is not Xinra's own address. Allow the frontend dev server only in development. Without this, a malicious website could send requests with the login of the user.
 - **Login.** Save only scrypt hashes of passwords, and only a hash of each login token. The browser keeps the token in a cookie that scripts cannot read. A login ends after 30 days.
 - **Safe rendering.** Treat model output as untrusted. Do not render raw HTML, and do not load remote images. Show the full address of a link, and open it only when the user clicks. Send a Content Security Policy that starts with `default-src 'self'`, so the browser blocks requests to other sites.
 - **Ownership.** Check it in the backend on every read, search, and delete.
@@ -719,7 +720,7 @@ The first source is `[S1]` in the text. The source has no excerpt. Events never 
 - **Secrets.** Keep them in server-side environment configuration, out of Git, logs, and the browser.
 - **Logs.** Record IDs, timings, and outcomes. Leave out document text and full prompts. Delete logs after 30 days (Proposed).
 
-**Before Athena is reachable from any other device,** add HTTPS with a `Secure` cookie, a limit for wrong passwords, and control over who can create an account.
+**Before Xinra is reachable from any other device,** add HTTPS with a `Secure` cookie, a limit for wrong passwords, and control over who can create an account.
 
 ### Starting limits (Proposed)
 
@@ -754,7 +755,7 @@ The researcher reads text from strangers and can send requests to the internet. 
 
 ### What leaves the machine
 
-Self-hosted does not automatically mean private. With a hosted model, your questions and retrieved passages go to that provider (now Together AI). Athena uses hosted embeddings from OpenAI, so **the full text of every document goes to OpenAI**. Settings should state this clearly.
+Self-hosted does not automatically mean private. With a hosted model, your questions and retrieved passages go to that provider (now Together AI). Xinra uses hosted embeddings from OpenAI, so **the full text of every document goes to OpenAI**. Settings should state this clearly.
 
 ### Approval rules
 
@@ -765,12 +766,12 @@ Self-hosted does not automatically mean private. With a hosted model, your quest
 | External effect | Send a message, create an event | Show the exact action, then ask |
 | Destructive | Delete a document | Always confirm the specific target |
 
-An approval covers the exact action displayed. If the content or target changes, Athena asks again. Purchases and unrestricted shell access are outside the current plan.
+An approval covers the exact action displayed. If the content or target changes, Xinra asks again. Purchases and unrestricted shell access are outside the current plan.
 
 ## 15. Deployment
 
 ```text
-Docker Compose project: athena
+Docker Compose project: athena (the old name, because it is part of the volume names)
 
   athena-app   FastAPI + orchestrator + MCP + built web app   Phase 0
   postgres     application data              [volume]         Phase 2
@@ -781,12 +782,12 @@ Docker Compose project: athena
 ```
 
 - **RustFS.** Run one node with one drive, and a named Docker volume. The container does not run as root, so a normal host folder needs its owner set to `10001:10001`. Pin an exact image version, not `latest`. Set `RUSTFS_ACCESS_KEY` and `RUSTFS_SECRET_KEY`, and never use the default `rustfsadmin` login. RustFS is young software, so install its security updates and keep tested backups. See the [Docker guide](https://docs.rustfs.com/installation/docker/).
-- **One address (Proposed).** FastAPI serves the built web app, so Athena lives at `http://localhost:8000`, as shown in the brand pack. During development the frontend can use its own dev server.
-- **Startup.** `docker compose up`. The `athena up` command in the brand pack can be a small wrapper later.
-- **Background work.** Process one document at a time. Run PDF extraction in a separate process, with a time limit and a memory limit. PDFium does not support threads, and a bad PDF can crash Python, so a normal background task in the app is not safe. If the extraction process stops, Athena marks the attempt as failed and chat continues.
-- **Restart.** At startup, resume anything left in `uploaded`, `processing`, or `deleting`. Save the increased `attempt_count` before each extraction. After 3 attempts, set `failed`, so one bad PDF cannot crash Athena at every startup.
+- **One address (Proposed).** FastAPI serves the built web app, so Xinra lives at `http://localhost:8000`, as shown in the brand pack. During development the frontend can use its own dev server.
+- **Startup.** `docker compose up`. The `xinra up` command in the brand pack can be a small wrapper later.
+- **Background work.** Process one document at a time. Run PDF extraction in a separate process, with a time limit and a memory limit. PDFium does not support threads, and a bad PDF can crash Python, so a normal background task in the app is not safe. If the extraction process stops, Xinra marks the attempt as failed and chat continues.
+- **Restart.** At startup, resume anything left in `uploaded`, `processing`, or `deleting`. Save the increased `attempt_count` before each extraction. After 3 attempts, set `failed`, so one bad PDF cannot crash Xinra at every startup.
 - **Queue.** Add Redis and Celery when ingestion slows down chat, several documents must run in parallel, or jobs need automatic retries.
-- **Backups.** `scripts/backup.sh` stops Athena, saves the three volumes in one file, and starts Athena again. The stores then match each other, and the search index does not cost money again. `scripts/restore.sh` replaces everything, and needs the same main version of PostgreSQL. A new main version needs `pg_dump`. The file is not encrypted and does not contain `.env`. The [README](../README.md#back-up-and-restore) has the steps.
+- **Backups.** `scripts/backup.sh` stops Xinra, saves the three volumes in one file, and starts Xinra again. The stores then match each other, and the search index does not cost money again. `scripts/restore.sh` replaces everything, and needs the same main version of PostgreSQL. A new main version needs `pg_dump`. The file is not encrypted and does not contain `.env`. The [README](../README.md#back-up-and-restore) has the steps.
 - **Reset.** Document how to delete all volumes and start again. State clearly that this erases every conversation and document.
 - **Later.** A private server with HTTPS, login, monitoring, and secure remote access. No Kubernetes or Kafka.
 
@@ -821,14 +822,14 @@ Docker Compose project: athena
 The first-release folders already exist. Create any other folder only when its first real file exists.
 
 ```text
-athena/
+xinra/
 |-- README.md
 |-- Dockerfile
 |-- docker-compose.yml
 |-- .env.example
 |-- docs/
-|   |-- ATHENA_MASTER_BLUEPRINT.md
-|   |-- ATHENA_DEVELOPMENT_LOG.md
+|   |-- XINRA_MASTER_BLUEPRINT.md
+|   |-- XINRA_DEVELOPMENT_LOG.md
 |   |-- brand/                  logo images used by this document
 |   |-- decisions/              short architecture decision records
 |   +-- ideas/                  details for later phases, not the plan
@@ -879,7 +880,7 @@ Every request gets a correlation ID that follows it through routing, tools, retr
 
 **This is the only roadmap.** Files in [`ideas/`](ideas/) give details for later phases, but they do not add or start work.
 
-**Now: Phase 6.** Each phase leaves Athena runnable. Do not start one until the previous "done" condition has been demonstrated.
+**Now: Phase 6.** Each phase leaves Xinra runnable. Do not start one until the previous "done" condition has been demonstrated.
 
 | Phase | Build | Done when |
 |---|---|---|
@@ -892,7 +893,7 @@ Every request gets a correlation ID that follows it through routing, tools, retr
 | **6. Reliability and polish** (now) | Retries, progress, job queue if triggered, quality tuning, backup and reset guides | **First release:** every item in the [checklist](#20-first-release-checklist) passes |
 | **7. Book agent and workspace** | A bookshelf with very accurate search, in the [four steps](#phase-7-the-book-agent) below | You can track your books, ask about them, check each source on its page, write notes, and read a summary. The answers are as good as those of NotebookLM on the same questions |
 | **8. Researcher and Agent Library** | First: web search, page reading, comparison of sources, and dated reports with links. Then: its workspace, the Agent Library page, AI news, GitHub, and research papers. See the [idea](ideas/athena_researcher_agent_idea.md) | It produces useful, dated, source-linked research, separates facts from its own conclusions, and follows the [web rules](#web-pages-are-untrusted-phase-8). You can open both agents directly |
-| **9. Memory** | Memories that you confirm, view, edit, and delete, with their origin and the access of each agent | Athena uses a confirmed memory in a later chat, and an agent without permission cannot read it |
+| **9. Memory** | Memories that you confirm, view, edit, and delete, with their origin and the access of each agent | Xinra uses a confirmed memory in a later chat, and an agent without permission cannot read it |
 | **10. Personal capabilities** | One at a time, in the order you need them: Lifestyle, Finance (read-only), Reflection, or another one | Each capability solves a real problem, passes its evaluation, and has its own permissions |
 | **11. Voice and approved actions** | Voice channel and selected external integrations with preview and approval, `delete_document` through MCP | Voice reuses existing agents; external actions require exact approval and are logged |
 | **12. Durable automation** | Schedules, such as a weekly AI news report; long-running tasks, recovery, notifications, revocation | A task survives restart, stays within standing limits, and can be stopped or revoked |
@@ -915,7 +916,7 @@ The Books workspace is a **personal bookshelf with very accurate search**. It is
 
 | Step | Build | Done when |
 |---|---|---|
-| **7.1 Search quality** | A harder test, then better reading, chunks, embeddings, and reranking, one at a time. See the [improvement plan](KNOWLEDGE_SYSTEM.md#improvement-plan-phase-7) | On 20 final questions, Athena has at least as many correct and supported answers as NotebookLM, with correct pages and no invented answers |
+| **7.1 Search quality** | A harder test, then better reading, chunks, embeddings, and reranking, one at a time. See the [improvement plan](KNOWLEDGE_SYSTEM.md#improvement-plan-phase-7) | On 20 final questions, Xinra has at least as many correct and supported answers as NotebookLM, with correct pages and no invented answers |
 | **7.2 Bookshelf and book page** (built) | All books, with the filters Wishlist, Ongoing, and Read. A page for each book with its status, the PDF, and a chat that searches only this book. A click on a source opens its page | You can add a wishlist book without a PDF, change its status, and check any source with one click. The chat of one book never uses another book |
 | **7.3 Notes** (built) | Write, edit, and delete your own notes for a book, with an optional page number | Notes survive a restart, and another user cannot read them |
 | **7.4 Summary** (built, the quality check is open) | A compact summary of the book and a few lines for each chapter, created when you click a button, then saved ([R2](KNOWLEDGE_SYSTEM.md#7-summaries-r2)) | The summary questions pass the R2 target, and the second visit costs nothing |
@@ -942,19 +943,19 @@ A prototype is allowed to be disposable. Production integration is not.
 ### Start here
 
 1. Finish Phase 6 only. Do not build a later phase, or a generic agent platform, first.
-2. Use Athena with your own books, and check some answers against the pages.
-3. Keep the short [development log](ATHENA_DEVELOPMENT_LOG.md): what was built, what failed, what was learned, and why a decision was made.
+2. Use Xinra with your own books, and check some answers against the pages.
+3. Keep the short [development log](XINRA_DEVELOPMENT_LOG.md): what was built, what failed, what was learned, and why a decision was made.
 
 ## 20. First release checklist
 
-- [ ] Athena starts with one documented Docker command.
-- [ ] The web app follows the Athena identity.
+- [ ] Xinra starts with one documented Docker command.
+- [ ] The web app follows the Xinra identity.
 - [ ] Conversations survive a restart.
 - [ ] A PDF can be uploaded, and its real status is visible.
 - [ ] Chat still responds while a document is processing.
 - [ ] Answers cite the correct document and page.
 - [ ] Citations always refer to retrieved passages.
-- [ ] Athena declines when the documents do not support an answer.
+- [ ] Xinra declines when the documents do not support an answer.
 - [ ] General questions do not trigger document search.
 - [ ] Chat uses RAG through the one shared MCP server.
 - [ ] A deleted document can no longer be retrieved.
@@ -969,7 +970,7 @@ Voice, messaging channels, OCR, web research, code execution, desktop control, e
 
 ## 21. Adding a capability
 
-A new capability must earn its place in Athena. Complete this short design note before implementation. It should be concise; do not turn it into a paperwork exercise.
+A new capability must earn its place in Xinra. Complete this short design note before implementation. It should be concise; do not turn it into a paperwork exercise.
 
 ### Capability proposal
 
@@ -1042,7 +1043,8 @@ Keep experiments separate until the evidence supports adoption.
 
 ### Agreed
 
-- Athena is a personal, self-hosted AI ecosystem serving both personal utility and hands-on AI engineering growth.
+- The product name is Xinra (29 December 2026). Technical names that hold data or logins keep `athena`: the Docker Compose project and its volumes, the service `athena-app`, the database and its user, the storage login, and the login cookie. A change needs a migration plan.
+- Xinra is a personal, self-hosted AI ecosystem serving both personal utility and hands-on AI engineering growth.
 - The platform grows through independently useful capabilities, not a fixed list of agents.
 - The web is the first and only initial channel.
 - It runs locally on Ubuntu with Docker Compose.
@@ -1050,7 +1052,7 @@ Keep experiments separate until the evidence supports adoption.
 - One shared MCP server exposes many toolsets.
 - RAG is the first capability, built as a service that an agent uses.
 - The first goal is a complete book agent with its workspace. The researcher comes after it (28 December 2026).
-- Athena is one assistant. You can also open an agent and its workspace directly, and both ways use the same agent (28 December 2026).
+- Xinra is one assistant. You can also open an agent and its workspace directly, and both ways use the same agent (28 December 2026).
 - New technology is prototyped and evaluated before production adoption.
 - Shared abstractions are extracted only after multiple real capabilities demonstrate the need.
 - Model and embedding providers stay replaceable.
@@ -1110,7 +1112,7 @@ Record each important choice in `docs/decisions/` with its context, alternatives
 2. Build the smallest useful working slice of the current phase; do not implement future phases speculatively.
 3. Reuse existing code and services before adding dependencies or abstractions.
 4. Keep route handlers and MCP handlers thin; business logic belongs in services.
-5. Never create a second Athena MCP server. Add a toolset to the shared server.
+5. Never create a second Xinra MCP server. Add a toolset to the shared server.
 6. Do not create an agent for a deterministic sequence of steps.
 7. Do not build a generic agent/plugin/workflow framework before multiple real capabilities demonstrate the need.
 8. Explain why a new dependency or framework is needed, what alternatives were considered, and how it will be tested.
@@ -1121,18 +1123,18 @@ Record each important choice in `docs/decisions/` with its context, alternatives
 13. Ask before destructive changes or changes to an agreed decision.
 14. Never claim something works unless it was run. Report the commands and results.
 15. Update this blueprint and relevant decision records when an agreed decision changes.
-16. After each finished piece of work, add a short entry to the [development log](ATHENA_DEVELOPMENT_LOG.md).
+16. After each finished piece of work, add a short entry to the [development log](XINRA_DEVELOPMENT_LOG.md).
 
 ## 25. Glossary
 
-| Term | Meaning in Athena |
+| Term | Meaning in Xinra |
 |---|---|
 | **Agent** | A reasoning component with one bounded responsibility, explicit tools, context, limits, and evaluation |
 | **Orchestrator** | The part that routes a request and enforces its limits |
 | **MCP** | Model Context Protocol, a standard way to offer tools to AI applications |
 | **Workspace** | The pages, data, and direct chat of one agent |
 | **Agent Library** | The page that lists the agents and opens their workspaces |
-| **Toolset** | A group of related tools within the one Athena MCP server |
+| **Toolset** | A group of related tools within the one Xinra MCP server |
 | **Service** | The code that performs the real work |
 | **Adapter** | A small wrapper around a replaceable dependency |
 | **Capability** | A user-facing area of value implemented by services, tools, workflows, and optionally an agent |
@@ -1146,7 +1148,7 @@ Record each important choice in `docs/decisions/` with its context, alternatives
 ---
 
 <p align="center">
-  <strong>ATHENA</strong><br>
+  <strong>XINRA</strong><br>
   Your Personal AI Operating System<br>
   <em>Build what matters. Learn by building. Let capability grow with you.</em>
 </p>

@@ -63,7 +63,7 @@ def read(path: str) -> dict:
 
     pages = [_lines(page) for page in pdf]
     if sum(map(bool, pages)) * 2 < len(pages) or not any(pages):
-        raise Unreadable("Most pages have no text. Athena cannot read scanned pages yet.")
+        raise Unreadable("Most pages have no text. Xinra cannot read scanned pages yet.")
 
     source, starts = "outline", _outline(pdf)
     if not _valid(starts, len(pdf)):

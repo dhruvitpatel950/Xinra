@@ -1,10 +1,18 @@
-# Athena development log
+# Xinra development log
 
-What was built, why, what failed, and what is still unverified. Git shows the code changes, and the [blueprint](ATHENA_MASTER_BLUEPRINT.md) holds the plan.
+What was built, why, what failed, and what is still unverified. Xinra was called Athena until 29 December 2026, and older entries keep that name. Git shows the code changes, and the [blueprint](XINRA_MASTER_BLUEPRINT.md) holds the plan.
 
 **Rules:** add an entry after each finished piece of work, newest first. Keep it short. Leave out a line that has nothing to say. This repository is public, so never write keys, passwords, or private details here.
 
 ---
+
+## 2026-12-29: Athena is now Xinra
+
+- **Changed:** the name in the web app, the assistant's instructions, the error messages, the API title, the MCP display name, the backup file name, and the active documents. The blueprint and this log have new file names. The GitHub repository is now `Xinra`, and GitHub redirects the old address.
+- **Decided:** names that hold data or logins stay `athena`. A new Docker Compose project name would start with empty volumes, and a new cookie name would log everyone out.
+- **Decided:** old migrations, older log entries, and the three merged idea files keep the old name, because they are history.
+- **Tested:** all backend and frontend tests, the volume names in Docker Compose, all links in the documents, and each page in Chrome.
+- **Open:** the owl logo stays until a new one is approved. The old images in `docs/brand/` still belong to Athena. The domain is not set up.
 
 ## 2026-12-29: Summary for each book (Phase 7.4)
 

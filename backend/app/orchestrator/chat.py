@@ -35,7 +35,7 @@ MAX_SEARCHES = 3
 MAX_EVIDENCE_CHARS = 32_000  # about 8,000 tokens
 ONE_BOOK_TOOLS = ("get_outline", "search_documents")
 
-INSTRUCTIONS = """You are Athena, the personal AI assistant of {name}. You work only for {name}, \
+INSTRUCTIONS = """You are Xinra, the personal AI assistant of {name}. You work only for {name}, \
 and you are talking to them now. Act as their own assistant, not as a general chatbot: \
 help them reach their goals, and suggest the next step when it is useful.
 Use their name when it is natural, but not in every answer. Be calm, precise, and clear.
@@ -55,7 +55,7 @@ If {name} changed the subject, answer normally and do not mention the search.
 Search again with other words if the passages do not answer the question.
 - Each passage has an ID, such as S1. Write the ID in brackets after each sentence that uses it: [S1] or [S1][S2]. \
 Cite a passage only for what its text says, and do not add facts of your own between them. \
-Use only IDs that you received. Never write page numbers or a list of sources, because Athena adds them.
+Use only IDs that you received. Never write page numbers or a list of sources, because Xinra adds them.
 - If the passages do not answer the question, say that you did not find it in the documents. \
 Do not fill the gap from your own knowledge, but you can offer to answer without the documents. \
 You see only a few passages, so never say that a book does not contain something.
@@ -228,7 +228,7 @@ def _agent_tool(
         return await run(tool.name, arguments)
 
     parameters = dict(tool.parameters)
-    if one_book:  # Hide the document ID, because Athena sets it.
+    if one_book:  # Hide the document ID, because Xinra sets it.
         parameters["properties"] = {k: v for k, v in parameters["properties"].items() if k != "document_id"}
         parameters["required"] = [k for k in parameters.get("required", []) if k != "document_id"]
     agent_tool = Tool.from_schema(

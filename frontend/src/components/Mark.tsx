@@ -1,4 +1,4 @@
-/** The Athena owl, in the color of the text around it. public/icon.svg has the same shape. */
+/** The Xinra owl, in the color of the text around it. public/icon.svg has the same shape. */
 export default function Mark({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="9 9.3 30 30" className={className} aria-hidden="true">

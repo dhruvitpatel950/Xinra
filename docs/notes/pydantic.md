@@ -2,7 +2,7 @@
 
 What Pydantic does, which parts matter, and when to use each part.
 
-**Checked on 2026-12-26** against the official docs and the versions in Athena: `pydantic` 2.14.4 and `pydantic-settings` 2.16.4. All Python examples were run. They build on each other, so run them from top to bottom.
+**Checked on 2026-12-26** against the official docs and the versions in Xinra: `pydantic` 2.14.4 and `pydantic-settings` 2.16.4. All Python examples were run. They build on each other, so run them from top to bottom.
 
 **How to use this note:** start with [section 1](#1-which-part-do-i-need) to find the right part. Then read only that section.
 
@@ -26,7 +26,7 @@ What Pydantic does, which parts matter, and when to use each part.
 16. [Keep it fast](#16-keep-it-fast)
 17. [Common mistakes](#17-common-mistakes)
 18. [Old names: do not use](#18-old-names-do-not-use)
-19. [How Athena uses Pydantic](#19-how-athena-uses-pydantic)
+19. [How Xinra uses Pydantic](#19-how-xinra-uses-pydantic)
 20. [Official links](#20-official-links)
 
 ---
@@ -632,7 +632,7 @@ print(AppSettings().port)  # -> 9000
 **Good to know:**
 
 - Upper and lower case do not matter: `APP_PORT` fills `port`.
-- **`BaseSettings` rejects unknown names in `.env` by default.** This is different from `BaseModel`. Athena uses `extra="ignore"`, because Docker Compose reads the same file.
+- **`BaseSettings` rejects unknown names in `.env` by default.** This is different from `BaseModel`. Xinra uses `extra="ignore"`, because Docker Compose reads the same file.
 - Write lists and dicts as JSON: `APP_HOSTS=["a","b"]`.
 - For nested models, set `env_nested_delimiter="__"`, and then write `APP_DB__HOST=...`.
 - `env_file=".env"` depends on the folder where you start the program. A full path is safer.
@@ -710,7 +710,7 @@ Many examples on the web use Pydantic 1. Its last update was in October 2026, an
 | `min_items`, `max_items` | `min_length`, `max_length` |
 | `from pydantic import BaseSettings` | `from pydantic_settings import BaseSettings` |
 
-## 19. How Athena uses Pydantic
+## 19. How Xinra uses Pydantic
 
 | Part | Where |
 |---|---|
@@ -721,7 +721,7 @@ Many examples on the web use Pydantic 1. Its last update was in October 2026, an
 | Nested output models for the Costs page | [`api/costs.py`](../../backend/app/api/costs.py) |
 | Table classes that are also Pydantic models | [`adapters/database.py`](../../backend/app/adapters/database.py), see the [SQLModel notes](sqlmodel.md) |
 
-Data inside Athena, such as `Turn` and `TokenUsage`, uses a normal `@dataclass`. Athena creates it, so it needs no check.
+Data inside Xinra, such as `Turn` and `TokenUsage`, uses a normal `@dataclass`. Xinra creates it, so it needs no check.
 
 ## 20. Official links
 

@@ -1,4 +1,4 @@
-"""Download the test books, and check that Athena can still read the evidence for each question.
+"""Download the test books, and check that Xinra can still read the evidence for each question.
 
 Run it in backend/: .venv/bin/python -m evaluation.check
 """

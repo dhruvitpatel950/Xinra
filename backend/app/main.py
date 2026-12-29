@@ -31,7 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await asyncio.gather(worker, return_exceptions=True)  # this also stops a running extraction
 
 
-app = FastAPI(title="Athena", lifespan=lifespan, dependencies=[Depends(reject_foreign_origin)])
+app = FastAPI(title="Xinra", lifespan=lifespan, dependencies=[Depends(reject_foreign_origin)])
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 app.include_router(auth.router)
 for module in (chat, conversations, costs, documents, notes, summaries):

@@ -1,4 +1,4 @@
-> **Merged on 28 December 2026.** The useful points are in the [master blueprint](../ATHENA_MASTER_BLUEPRINT.md), which has priority. Kept for reference.
+> **Merged on 28 December 2026.** The useful points are in the [master blueprint](../XINRA_MASTER_BLUEPRINT.md), which has priority. Kept for reference.
 
 # ATHENA — Long-Term Vision & Goal
 
@@ -9,7 +9,7 @@
 | Purpose | Defines Athena's long-term purpose, product vision, capability ecosystem, architecture direction, and evolution principles |
 | Status | Long-term vision and direction; not an implementation-status report |
 | Updated | 27 December 2026 |
-| Relationship to master blueprint | Complements `ATHENA_MASTER_BLUEPRINT.md`; the master blueprint remains the detailed technical design and implementation guide |
+| Relationship to master blueprint | Complements `XINRA_MASTER_BLUEPRINT.md`; the master blueprint remains the detailed technical design and implementation guide |
 
 ---
 

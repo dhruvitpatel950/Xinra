@@ -1,4 +1,4 @@
-> **Merged on 28 December 2026.** The useful points are in the [master blueprint](../ATHENA_MASTER_BLUEPRINT.md), which has priority. Kept for reference.
+> **Merged on 28 December 2026.** The useful points are in the [master blueprint](../XINRA_MASTER_BLUEPRINT.md), which has priority. Kept for reference.
 
 # Athena AI Assistant — Direction, Scope & Development Principles
 

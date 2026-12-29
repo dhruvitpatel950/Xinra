@@ -1,4 +1,4 @@
-"""Ask Athena the 24 questions, 6 that the books cannot answer, and 10 general ones.
+"""Ask Xinra the 24 questions, 6 that the books cannot answer, and 10 general ones.
 
 It writes evaluation/answers.md. Read it, because only a person can check if a source supports an answer.
 It uses the real chat model: one run costs a few US cents, plus the books if they are new.

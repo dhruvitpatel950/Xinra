@@ -1,3 +1,4 @@
+# Xinra was called Athena. Keep the old name here: with a new one, Docker starts with empty volumes.
 name: athena
 
 services:
@@ -32,7 +33,7 @@ services:
       start_period: 10s
       start_interval: 1s
 
-  # No ports here: only Athena can reach the database.
+  # No ports here: only Xinra can reach the database.
   postgres:
     image: postgres:18.7-trixie
     environment:
@@ -47,7 +48,7 @@ services:
       start_period: 30s
       start_interval: 1s
 
-  # The uploaded PDFs. No ports here: only Athena can reach the files.
+  # The uploaded PDFs. No ports here: only Xinra can reach the files.
   rustfs:
     image: rustfs/rustfs:1.1.0
     environment:
@@ -63,7 +64,7 @@ services:
       start_period: 30s
       start_interval: 1s
 
-  # The search index. No ports here: only Athena can reach it.
+  # The search index. No ports here: only Xinra can reach it.
   qdrant:
     image: qdrant/qdrant:v1.20.4-unprivileged
     environment:

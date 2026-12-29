@@ -1,16 +1,16 @@
-> **An idea, not the plan.** The [master blueprint](../ATHENA_MASTER_BLUEPRINT.md#19-roadmap) has the roadmap and has priority.
+> **An idea, not the plan.** The [master blueprint](../XINRA_MASTER_BLUEPRINT.md#19-roadmap) has the roadmap and has priority.
 
-# Athena Researcher Agent --- Idea & Future Scope
+# Xinra Researcher Agent --- Idea & Future Scope
 
 **Status:** Future agent concept\
-**Project:** Athena AI Assistant\
+**Project:** Xinra AI Assistant\
 **Priority:** Planned after the current Book Agent work
 
 ------------------------------------------------------------------------
 
 ## 1. Vision
 
-The Researcher Agent will be Athena's dedicated research specialist.
+The Researcher Agent will be Xinra's dedicated research specialist.
 
 Its purpose is to investigate topics on demand, gather information from
 relevant sources, evaluate and connect findings, and return clear,
@@ -51,7 +51,7 @@ The Researcher Agent should:
 
 The Researcher Agent can expose several specialized research workflows
 or tools. These are capabilities of the Researcher Agent, not separate
-top-level Athena agents.
+top-level Xinra agents.
 
 ### 3.1 AI & Technology Radar
 
@@ -243,7 +243,7 @@ requirements for the first implementation.
 
 ## 7. Potential tools and information sources
 
-The Researcher Agent may use specialized tools exposed through Athena's
+The Researcher Agent may use specialized tools exposed through Xinra's
 existing MCP server.
 
   -----------------------------------------------------------------------
@@ -289,7 +289,7 @@ future research and implementation.
 
 **Example A --- AI updates**
 
-User: "Athena, tell me what happened in AI this week."
+User: "Xinra, tell me what happened in AI this week."
 
 Expected result: A concise, dated briefing grouped by models, agentic
 AI, frameworks, research, infrastructure, and industry developments,
@@ -318,19 +318,19 @@ Expected result: A structured company overview based on suitable public
 sources, including products, market, notable developments, and clearly
 identified uncertainties.
 
-## 9. Relationship with Athena's existing architecture
+## 9. Relationship with Xinra's existing architecture
 
-The Researcher Agent will follow Athena's established architecture.
+The Researcher Agent will follow Xinra's established architecture.
 
 -   It will be a specialist agent with its own instructions, planning,
     workflows, and responsibilities.
--   The Athena orchestrator will delegate suitable research requests to
+-   The Xinra orchestrator will delegate suitable research requests to
     it.
 -   Research-specific tools will be exposed through the existing
     centralized MCP server.
 -   The Researcher Agent will receive access to its relevant tools
     rather than unrestricted access to every MCP tool.
--   Shared Athena infrastructure can be used for persistence and
+-   Shared Xinra infrastructure can be used for persistence and
     knowledge retrieval.
 -   Research workflows and tools will remain organized within the
     Researcher Agent's own area of responsibility.
@@ -340,13 +340,13 @@ deployed microservice for the Researcher Agent.
 
 ## 10. Future knowledge integration
 
-Research outputs may become useful knowledge for other Athena
+Research outputs may become useful knowledge for other Xinra
 capabilities.
 
 Possible integrations:
 
 -   Store research reports and source metadata for later retrieval.
--   Make previous research discoverable through Athena's knowledge
+-   Make previous research discoverable through Xinra's knowledge
     retrieval system.
 -   Let the Book Agent use relevant research when helping explain a
     subject, where appropriate.
@@ -390,7 +390,7 @@ commitment.
 
 ## 12. Definition of success
 
-The Researcher Agent should make Athena a reliable personal research
+The Researcher Agent should make Xinra a reliable personal research
 assistant.
 
 A successful result should:
@@ -413,4 +413,4 @@ his existing knowledge.
 **Current decision:** Keep this as a future-agent concept. The Book
 Agent remains the current development focus. Researcher capabilities,
 sources, and tools can be investigated in parallel without changing
-Athena's established architecture.
+Xinra's established architecture.

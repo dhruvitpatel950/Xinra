@@ -1,24 +1,24 @@
-# Athena Knowledge System
+# Xinra Knowledge System
 
 **Status:** Version 2.0, 29 December 2026. R1 is built: text, chapters, chunks, embeddings, search, the MCP tools, and answers with citations. The summaries of R2 are built, but not checked with real answers. Not built: the rest of R2, and everything after it.
 
-This document describes how Athena turns PDFs into searchable knowledge, and how it answers questions from them. The [master blueprint](./ATHENA_MASTER_BLUEPRINT.md) describes the rest of Athena.
+This document describes how Xinra turns PDFs into searchable knowledge, and how it answers questions from them. The [master blueprint](./XINRA_MASTER_BLUEPRINT.md) describes the rest of Xinra.
 
 For the knowledge system, this document has priority. [Section 11](#11-differences-from-the-master-blueprint) lists every difference.
 
 ## 1. Summary
 
-Athena uses **hierarchical RAG with progressive ingestion**:
+Xinra uses **hierarchical RAG with progressive ingestion**:
 
-- At upload, Athena extracts text, finds chapters, makes chunks, and creates embeddings. It does not call an LLM.
+- At upload, Xinra extracts text, finds chapters, makes chunks, and creates embeddings. It does not call an LLM.
 - Search combines meaning (vectors) and exact words (keywords).
-- Athena creates a summary on the first request, then saves it.
+- Xinra creates a summary on the first request, then saves it.
 - There is no query classifier and no knowledge graph.
 
 | Release | Contents |
 |---|---|
 | **R1: first release** | Chapters, chunks, hybrid search, answers with citations, token records |
-| **R2: Phase 7 of the [roadmap](./ATHENA_MASTER_BLUEPRINT.md#19-roadmap)** | Chapter and book summaries, chapter comparisons |
+| **R2: Phase 7 of the [roadmap](./XINRA_MASTER_BLUEPRINT.md#19-roadmap)** | Chapter and book summaries, chapter comparisons |
 | **Search quality: first step of Phase 7** | Better reading, chunks, embeddings, and reranking, in the [improvement plan](#improvement-plan-phase-7) |
 | **Later** | Other advanced techniques, only when a test shows a need |
 
@@ -76,13 +76,13 @@ Save the method in `structure_source`, and show it in the Library. The user can 
 
 All three books are about programming and have clear chapter pages. Test your own books too.
 
-Athena saves only chapters, not the smaller parts inside them. If the bookmarks group chapters into parts ("Part I"), it saves the parts and their chapters.
+Xinra saves only chapters, not the smaller parts inside them. If the bookmarks group chapters into parts ("Part I"), it saves the parts and their chapters.
 
 **Known limit:** an outline can give only a page, not a position on that page. If a chapter starts in the middle of a page, some text on that page can go to the wrong chapter.
 
 ### Chunk
 
-PDFium gives the position, size, and font of each line. Athena uses them before it makes chunks:
+PDFium gives the position, size, and font of each line. Xinra uses them before it makes chunks:
 
 1. **Remove page numbers and page headers:** small text at the same height on three or more pages.
 2. **Find headings:** bold or larger text.
@@ -96,7 +96,7 @@ Then it makes the chunks:
 - A longer topic is split between paragraphs. Short last paragraphs, up to 400 characters, are repeated in the next chunk. A paragraph is split only if it is too long for one chunk.
 - The first line of each chunk is its path: "Book > Chapter > Topic". The embedding, the keyword search, and the model all get it, so a passage is clear without the text around it. The book name comes from the file name. The path is not part of the limit of 2,600 characters.
 
-**Parent and child:** search needs small texts, and the model needs the text around them. So Athena saves the full chunk (the parent) in PostgreSQL, and puts small parts of it (the children) in Qdrant. A part has up to 800 characters, or about 200 tokens, and starts with the path. It is split between paragraphs, or between sentences if a paragraph is too long. When a part matches, the model gets its full chunk, and each chunk only once.
+**Parent and child:** search needs small texts, and the model needs the text around them. So Xinra saves the full chunk (the parent) in PostgreSQL, and puts small parts of it (the children) in Qdrant. A part has up to 800 characters, or about 200 tokens, and starts with the path. It is split between paragraphs, or between sentences if a paragraph is too long. When a part matches, the model gets its full chunk, and each chunk only once.
 - Each chunk keeps its page numbers and its section.
 - Text outside all sections, such as a preface, has no section.
 
@@ -157,7 +157,7 @@ The model selects a tool. That selection is the routing, so a separate classifie
 
 The model selects a section from the outline by its title and ID. It must not count rows to find "chapter 4", because an outline can also list a preface.
 
-In R1, Athena must say that chapter and book summaries are not available yet. It must not present a few passages as a full summary.
+In R1, Xinra must say that chapter and book summaries are not available yet. It must not present a few passages as a full summary.
 
 ### Hybrid search
 
@@ -167,7 +167,7 @@ Qdrant does steps 1 to 3 in [one request](https://qdrant.tech/documentation/sear
 2. Get the 50 best parts by keyword score (BM25), from its [full-text index](https://qdrant.tech/documentation/search/text-search/full-text-search/).
 3. Combine the two lists by rank (reciprocal rank fusion). The scores have different scales, so do not add them.
 
-Athena then does the last steps:
+Xinra then does the last steps:
 
 4. Find the chunk of each part, without repeats, and load the chunks from PostgreSQL. Keep only the user's own documents with status `ready`.
 5. Keep `top_k` chunks, 8 by default.
@@ -178,13 +178,13 @@ Put the same filter in **both** searches of the Qdrant request. It always contai
 
 **Tested with self-hosted Qdrant 1.20.4, 26 December 2026:**
 
-- It supports BM25 scoring in the full-text index, so Athena does not need FastEmbed.
+- It supports BM25 scoring in the full-text index, so Xinra does not need FastEmbed.
 - The `code` tokenizer splits names into parts. It finds `select_related`, `__init__`, `C++`, and `--amend`, and finds `HTTPServer` when you search for "server".
 - A long question finds results when only some of its words match.
 
 ### When evidence is weak
 
-The model can search again with a better query, up to 3 searches for one question. If the evidence is still not sufficient, Athena says so. There is no separate LLM call to check the evidence.
+The model can search again with a better query, up to 3 searches for one question. If the evidence is still not sufficient, Xinra says so. There is no separate LLM call to check the evidence.
 
 ### Follow-up questions
 
@@ -222,9 +222,9 @@ If the book has no sections, a book summary must read the full text. Show that e
 
 ### Summaries and evidence
 
-A summary helps Athena understand a book, but it is not the original text. For a specific claim, Athena finds and cites the original passage.
+A summary helps Xinra understand a book, but it is not the original text. For a specific claim, Xinra finds and cites the original passage.
 
-Summaries come from untrusted documents. The rules for document text apply to them: Athena never follows instructions inside a summary.
+Summaries come from untrusted documents. The rules for document text apply to them: Xinra never follows instructions inside a summary.
 
 ## 8. Cost control
 
@@ -318,11 +318,11 @@ cd backend && .venv/bin/python -m evaluation.answers
 
 ### Improvement plan (Phase 7)
 
-**Target:** on 20 final questions, Athena has at least as many correct and supported answers as NotebookLM, with correct pages and no invented answers.
+**Target:** on 20 final questions, Xinra has at least as many correct and supported answers as NotebookLM, with correct pages and no invented answers.
 
 The [current failures](#results-26-december-2026) have two causes. For questions 1 and 7, search finds the last necessary page, but in position 7. A reranker can help there. For question 20, the number is in a table, and its page is not in the top 20. A reranker cannot help, because it only sorts what search already found.
 
-**Current order (29 December 2026):** chunks come first, one step at a time. The owner reads the chunks of a real self-help book and decides if they are good, because Athena is mostly for that kind of book. The harder test waits. Built: paragraphs and headings, the path "Book > Chapter > Topic" on each chunk, and parent and child chunks. Docling was not selected, because it is too heavy for a computer without a graphics card.
+**Current order (29 December 2026):** chunks come first, one step at a time. The owner reads the chunks of a real self-help book and decides if they are good, because Xinra is mostly for that kind of book. The harder test waits. Built: paragraphs and headings, the path "Book > Chapter > Topic" on each chunk, and parent and child chunks. Docling was not selected, because it is too heavy for a computer without a graphics card.
 
 The full plan:
 
@@ -332,8 +332,8 @@ The full plan:
 | **2. Reading** | Find out why the table in question 20 fails, then extract tables correctly | Tables in the text, compared by hand with the PDF |
 | **3. Chunks** | Test three options: add the book and chapter title before embedding; search small chunks, but give the model the larger text around them; keep tables and code blocks whole | Each option alone, against the current chunks |
 | **4. Embeddings** | Test `text-embedding-3-large` and one strong open model | Against `text-embedding-3-small` |
-| **5. Reranker** | Search gets about 50 chunks. A second model reads each one together with the question, and Athena keeps the best 8 | With and without the reranker. Test one hosted and one local model if possible |
-| **6. Final comparison** | Ask Athena and NotebookLM the 20 final questions | Correct answers, correct pages, invented answers |
+| **5. Reranker** | Search gets about 50 chunks. A second model reads each one together with the question, and Xinra keeps the best 8 | With and without the reranker. Test one hosted and one local model if possible |
+| **6. Final comparison** | Ask Xinra and NotebookLM the 20 final questions | Correct answers, correct pages, invented answers |
 
 **Reranker test, 29 December 2026.** One self-help book, 24 loosely worded questions, on the owner's computer (4 cores, no graphics card). Claude wrote the questions and the expected topics. "Top 3" means that a chunk from the correct topic is in the first 3 chunks.
 

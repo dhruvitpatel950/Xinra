@@ -2,7 +2,7 @@
 
 How to split documents into small parts for search, which method to choose, and how to test it.
 
-**Checked on 2026-12-26** against research papers, the reports by Chroma and Anthropic, and the code in Athena. All Python examples were run. They need no library. They build on each other, so run them from top to bottom.
+**Checked on 2026-12-26** against research papers, the reports by Chroma and Anthropic, and the code in Xinra. All Python examples were run. They need no library. They build on each other, so run them from top to bottom.
 
 **How to use this note:** start with [section 1](#1-which-method-do-i-need). Then read [section 11](#11-test-your-chunks), because no method is the best for all documents. The next step after chunking is in the [embeddings notes](embeddings.md).
 
@@ -22,7 +22,7 @@ How to split documents into small parts for search, which method to choose, and 
 12. [What research says](#12-what-research-says)
 13. [When you need no chunks](#13-when-you-need-no-chunks)
 14. [Common mistakes](#14-common-mistakes)
-15. [How Athena makes chunks](#15-how-athena-makes-chunks)
+15. [How Xinra makes chunks](#15-how-xinra-makes-chunks)
 16. [Sources](#16-sources)
 
 ---
@@ -392,7 +392,7 @@ Some rows from Chroma, with 5 results and `text-embedding-3-large`:
 | Empty or tiny chunks | Useless results | Drop empty ones, and join tiny ones |
 | Only the vector is saved | You cannot read the text again | Save the text too |
 
-## 15. How Athena makes chunks
+## 15. How Xinra makes chunks
 
 | Part | Where |
 |---|---|
@@ -400,7 +400,7 @@ Some rows from Chroma, with 5 results and `text-embedding-3-large`:
 | Saves the chunks, and starts the embedding | [`services/knowledge/ingestion.py`](../../backend/app/services/knowledge/ingestion.py) |
 | The test questions | [`evaluation/questions.json`](../../backend/evaluation/questions.json) |
 
-**Method:** structure first, then paragraphs. Athena finds the chapters, headings, and paragraphs. Each heading starts a new chunk. A chunk gets paragraphs up to 2,600 characters. If the topic continues, short last paragraphs (up to 400 characters) are repeated in the next chunk.
+**Method:** structure first, then paragraphs. Xinra finds the chapters, headings, and paragraphs. Each heading starts a new chunk. A chunk gets paragraphs up to 2,600 characters. If the topic continues, short last paragraphs (up to 400 characters) are repeated in the next chunk.
 
 | Choice | Reason |
 |---|---|
@@ -410,13 +410,13 @@ Some rows from Chroma, with 5 results and `text-embedding-3-large`:
 | Never across a chapter | A chunk has one title, and a search can use one chapter |
 | Paragraphs from the position of the lines | A PDF does not mark paragraphs, but a gap, an indent, or a short line shows them |
 | Chapters from bookmarks, then from large text | Most books have bookmarks |
-| A separate process | A damaged PDF cannot stop Athena |
+| A separate process | A damaged PDF cannot stop Xinra |
 
 **Result before paragraphs and headings were used:** three books gave 786 chunks. The correct page was in the first 5 results for 21 of 24 questions.
 
 **Known limits:**
 
-- Athena did not find a number inside a table.
+- Xinra did not find a number inside a table.
 - It cannot read scanned pages.
 - It did not test other chunk sizes. 2,600 is a start value, not a measured best value.
 

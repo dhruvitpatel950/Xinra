@@ -1,11 +1,11 @@
-> **An idea, not the plan.** The [master blueprint](../ATHENA_MASTER_BLUEPRINT.md#19-roadmap) has the roadmap and has priority.
+> **An idea, not the plan.** The [master blueprint](../XINRA_MASTER_BLUEPRINT.md#19-roadmap) has the roadmap and has priority.
 
-# Athena Psychology & Personal Reflection Agent
+# Xinra Psychology & Personal Reflection Agent
 
 ## Future Capability Concept and Technical Research Blueprint
 
 **Status:** Future capability --- research and architecture planning\
-**Project:** Athena AI Assistant\
+**Project:** Xinra AI Assistant\
 **Priority:** Design the foundations now; implement after the current
 Book/Knowledge Agent and shared RAG foundation are stable.
 
@@ -14,7 +14,7 @@ Book/Knowledge Agent and shared RAG foundation are stable.
 ## 1. Vision
 
 The Psychology & Personal Reflection Agent is a dedicated, long-term
-conversational companion within Athena. It should help its user:
+conversational companion within Xinra. It should help its user:
 
 -   Talk through difficult experiences and emotions in a natural,
     non-judgmental conversation.
@@ -37,8 +37,8 @@ mental-health care.
 
 ### Product principle
 
-> Athena should help the user understand themselves better, not make
-> them dependent on Athena to understand themselves.
+> Xinra should help the user understand themselves better, not make
+> them dependent on Xinra to understand themselves.
 
 The agent should support autonomy, real-world relationships and
 professional care when appropriate.
@@ -236,18 +236,18 @@ effectiveness.
 Published research on conversational agents and mental-health outcomes
 is evolving. Findings may vary by intervention, population, duration,
 comparator and outcome. Do not generalize a study's results to every AI
-companion or to this proposed Athena agent.
+companion or to this proposed Xinra agent.
 
 ------------------------------------------------------------------------
 
-## 6. Proposed Athena Architecture
+## 6. Proposed Xinra Architecture
 
 The Psychology & Personal Reflection Agent should be a specialist
-capability under Athena's existing orchestrator. It should reuse shared
+capability under Xinra's existing orchestrator. It should reuse shared
 infrastructure rather than become an isolated application.
 
 ``` text
-                         ATHENA
+                         XINRA
                             |
                      Main Orchestrator
                             |
@@ -285,7 +285,7 @@ infrastructure rather than become an isolated application.
 **1. Orchestrator integration**
 
 -   Detect whether a request belongs to emotional support, psychology
-    education, reflection or another Athena capability.
+    education, reflection or another Xinra capability.
 -   Route the request to the specialist agent.
 -   Preserve the conversation's relevant context.
 -   Avoid sending sensitive psychological memories to unrelated agents
@@ -318,7 +318,7 @@ infrastructure rather than become an isolated application.
 
 **5. Psychology knowledge service**
 
--   Use Athena's existing RAG pipeline.
+-   Use Xinra's existing RAG pipeline.
 -   Maintain a curated psychology collection.
 -   Return source metadata and supporting passages.
 -   Keep user journals separate from general psychology knowledge.
@@ -466,7 +466,7 @@ Extract candidate memories under user permissions
 ## 9. Psychology RAG Design
 
 The psychology knowledge base should be a curated collection within
-Athena's wider knowledge infrastructure.
+Xinra's wider knowledge infrastructure.
 
 ### Suggested content organization
 
@@ -600,14 +600,14 @@ for serious mental-health support.
 
 ## 11. Technology Direction
 
-Reuse Athena's current stack wherever possible.
+Reuse Xinra's current stack wherever possible.
 
   -----------------------------------------------------------------------
   Layer                               Proposed technology or approach
   ----------------------------------- -----------------------------------
   Backend                             Python / FastAPI
 
-  Agent orchestration                 Athena's existing orchestrator
+  Agent orchestration                 Xinra's existing orchestrator
 
   Agent tools                         Shared MCP server, with explicit
                                       access permissions
@@ -616,9 +616,9 @@ Reuse Athena's current stack wherever possible.
 
   Structured personal memory          PostgreSQL
 
-  Semantic memory retrieval           Athena's selected vector database
+  Semantic memory retrieval           Xinra's selected vector database
 
-  Document and journal objects        Athena's selected object storage,
+  Document and journal objects        Xinra's selected object storage,
                                       such as RustFS
 
   Psychology knowledge                Existing RAG pipeline
@@ -738,7 +738,7 @@ should continue independently.
 -   Add user permissions and memory correction.
 -   Add sensitive-memory access boundaries.
 
-This phase benefits all future Athena agents.
+This phase benefits all future Xinra agents.
 
 ### Phase 3 --- Psychology knowledge base
 
@@ -850,7 +850,7 @@ cited in the technical design.
 ## 16. Final Architectural Decisions to Preserve
 
 1.  The Psychology & Personal Reflection Agent is a specialist
-    capability under Athena, not a separate product.
+    capability under Xinra, not a separate product.
 2.  It reuses the shared orchestrator, memory service, RAG pipeline and
     MCP infrastructure.
 3.  Personal memories and psychology knowledge remain separate retrieval
@@ -871,5 +871,5 @@ cited in the technical design.
 
 **The immediate engineering priority is not the psychology agent itself.
 It is building a reliable, permission-aware shared memory and context
-infrastructure that will make this and other future Athena agents
+infrastructure that will make this and other future Xinra agents
 possible.**

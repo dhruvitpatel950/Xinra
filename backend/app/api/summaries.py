@@ -41,4 +41,4 @@ async def create_summary(document_id: int, user: CurrentUser, again: bool = Fals
     except documents.NotFound:
         raise HTTPException(404, "This book does not exist.") from None
     except documents.NotReady:
-        raise HTTPException(409, "Athena has not read the PDF of this book yet.") from None
+        raise HTTPException(409, "Xinra has not read the PDF of this book yet.") from None

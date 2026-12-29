@@ -26,7 +26,7 @@ export default function Dashboard() {
           role="alert"
           className="notice mt-6"
         >
-          <p>Athena could not load the costs. Check that its database is running.</p>
+          <p>Xinra could not load the costs. Check that its database is running.</p>
           <button type="button" onClick={load} className="button">
             Try again
           </button>
@@ -57,7 +57,7 @@ function Report({ total, days }: CostReport) {
   return (
     <>
       <p className="mt-1.5 text-sm text-soft">
-        What Athena has spent on AI models since {date.format(new Date(days.at(-1)!.day))}
+        What Xinra has spent on AI models since {date.format(new Date(days.at(-1)!.day))}
       </p>
 
       <dl className="group-box mt-6 grid tabular-nums sm:grid-cols-3 max-sm:divide-y sm:divide-x divide-line *:px-5 *:py-4">
@@ -128,7 +128,7 @@ function Report({ total, days }: CostReport) {
       </div>
 
       <p className="mt-5 max-w-prose text-[13px] leading-5 text-muted">
-        Athena calculates these costs from the tokens that the AI provider reports and its standard
+        Xinra calculates these costs from the tokens that the AI provider reports and its standard
         prices. They are not your bill, and they do not include tax.
       </p>
     </>

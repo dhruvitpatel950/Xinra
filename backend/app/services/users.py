@@ -59,7 +59,7 @@ async def register(username: str, email: str, password: str) -> User:
 async def check(login: str, password: str) -> User:
     """Find the user by username or email. A username never contains an @."""
     column = User.email if "@" in login else User.display_name
-    # shortcut: no limit for wrong passwords, add one before other devices can reach Athena
+    # shortcut: no limit for wrong passwords, add one before other devices can reach Xinra
     async with database.session() as session:
         found = await session.exec(select(User).where(func.lower(column) == func.lower(login)))
         user = found.one_or_none()

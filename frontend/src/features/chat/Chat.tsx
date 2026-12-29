@@ -10,7 +10,7 @@ const roundButton =
 
 type Props = {
   name: string
-  id: number | null // empty until Athena saves the first message
+  id: number | null // empty until Xinra saves the first message
   onStarted: (id: number) => void
   book?: { id: number; title: string } // search only this book
 }
@@ -116,8 +116,8 @@ export default function Chat({ name, id, onStarted, book }: Props) {
           <h2 className="title mt-5 wrap-break-word">{book ? 'Ask about this book' : `How can I help, ${name}?`}</h2>
           <p className="mt-2 text-[15px] leading-6 text-soft">
             {book
-              ? 'Athena searches only this book. Click a source to open its page.'
-              : 'Ask about the PDFs in your library, or anything else. Athena cannot search the web yet.'}
+              ? 'Xinra searches only this book. Click a source to open its page.'
+              : 'Ask about the PDFs in your library, or anything else. Xinra cannot search the web yet.'}
           </p>
         </div>
       ) : (
@@ -143,7 +143,7 @@ export default function Chat({ name, id, onStarted, book }: Props) {
                 </section>
               ) : (
                 <section key={index}>
-                  <h2 className="sr-only">Athena</h2>
+                  <h2 className="sr-only">Xinra</h2>
                   <Answer content={message.content} sources={message.sources} oneBook={!!book} />
                 </section>
               ),
@@ -173,7 +173,7 @@ export default function Chat({ name, id, onStarted, book }: Props) {
       )}
 
       <p role="status" className="sr-only">
-        {request ? 'Athena is answering.' : !empty && !loading && !error && 'The answer is complete.'}
+        {request ? 'Xinra is answering.' : !empty && !loading && !error && 'The answer is complete.'}
       </p>
 
       <form onSubmit={send} className={`${column} pb-4`}>
@@ -183,7 +183,7 @@ export default function Chat({ name, id, onStarted, book }: Props) {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={sendOnEnter}
-            aria-label="Message to Athena"
+            aria-label="Message to Xinra"
             placeholder="Write a message"
             autoFocus={!book}
             rows={1}
@@ -201,7 +201,7 @@ export default function Chat({ name, id, onStarted, book }: Props) {
           )}
         </div>
         <p className="mt-2.5 text-center text-xs text-muted">
-          Your messages, and the passages Athena finds for them, go to an online AI provider. Athena can make mistakes.
+          Your messages, and the passages Xinra finds for them, go to an online AI provider. Xinra can make mistakes.
         </p>
       </form>
     </div>

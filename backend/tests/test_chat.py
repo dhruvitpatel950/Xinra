@@ -75,7 +75,7 @@ def test_rejects_bad_messages(client, body):
         ({"Host": "evil.example"}, 400),
     ],
 )
-def test_only_athena_page_can_send_requests(client, monkeypatch, headers, status):
+def test_only_xinra_page_can_send_requests(client, monkeypatch, headers, status):
     calls = fake_model(monkeypatch, "ok")
 
     response = client.post("/api/v1/chat", json=HELLO, headers=headers)
