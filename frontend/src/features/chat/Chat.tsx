@@ -1,5 +1,5 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react'
-import { ChatError, copyText, getConversation, type Message, type Source, streamChat } from '../../lib/chat'
+import { ChatError, copyText, getConversation, type Message, nameConversation, type Source, streamChat } from '../../lib/chat'
 import { type Document, listDocuments } from '../../lib/documents'
 import CopyButton from '../../components/CopyButton'
 import Icon from '../../components/Icon'
@@ -8,7 +8,7 @@ import Answer from './Answer'
 
 const column = 'mx-auto w-full max-w-[720px] px-4'
 const roundButton =
-  'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-sheet transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:bg-fill-strong disabled:text-muted disabled:opacity-100 max-md:size-10'
+  'flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-tint text-on-tint transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:bg-fill-strong disabled:text-muted disabled:opacity-100 max-md:size-11'
 
 function sendOnEnter(event: KeyboardEvent, send: () => void) {
   // isComposing: Enter can also confirm a word in some keyboard languages.
@@ -18,15 +18,21 @@ function sendOnEnter(event: KeyboardEvent, send: () => void) {
   }
 }
 
+function greeting() {
+  const hour = new Date().getHours()
+  return hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening'
+}
+
 type Props = {
   name: string
   id: number | null // empty until Xinra saves the first message
   onStarted: (id: number) => void
+  onNamed: () => void
   book?: { id: number } // the page of a book: search only this one
   visible?: boolean
 }
 
-export default function Chat({ name, id, onStarted, book, visible }: Props) {
+export default function Chat({ name, id, onStarted, onNamed, book, visible }: Props) {
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(id !== null)
   const [draft, setDraft] = useState('')
@@ -42,6 +48,7 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
   const input = useRef<HTMLTextAreaElement>(null)
   const page = useRef<HTMLDivElement>(null)
   const followAnswer = useRef(true)
+  const lastTop = useRef(0)
   // The last question, until the server has it.
   const unsaved = useRef<{ content: string; edit: boolean } | null>(null)
 
@@ -65,10 +72,10 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
     if (visible) listDocuments().then((list) => setBooks(list.filter(({ status }) => status === 'ready')), () => {})
   }, [visible])
 
-  // Follow the answer, unless the user scrolled up to read.
+  // Follow the answer, unless the user scrolled up to read. Its buttons appear when the request ends.
   useEffect(() => {
     if (followAnswer.current) page.current?.scrollTo(0, page.current.scrollHeight)
-  }, [messages, error])
+  }, [messages, error, request])
 
   // A new chat replaces this one, so stop an answer that nobody can see.
   useEffect(() => () => request?.abort(), [request])
@@ -83,6 +90,7 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
   async function ask(history: Message[], content: string | null, edit = false) {
     const controller = new AbortController()
     let answer = ''
+    let chatId = id
     const sources: Source[] = []
     setSearching(false)
     followAnswer.current = true
@@ -97,6 +105,7 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
         {
           started: (startedId) => {
             unsaved.current = null
+            chatId = startedId
             onStarted(startedId)
           },
           token: (text) => {
@@ -110,6 +119,7 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
         controller.signal,
       )
       setHappy(true)
+      nameConversation(chatId!).then(onNamed, () => {}) // without a name, the first question stays
     } catch (e) {
       setError(e as ChatError)
     }
@@ -145,7 +155,7 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
   const empty = messages.length === 0 && !loading
   const waiting = request && (searching || messages.at(-1)?.role === 'user')
 
-  // The owl sits next to the newest answer.
+  // Only the newest answer can be written again.
   const answer = messages.at(-1)?.role === 'assistant' ? messages.at(-1) : undefined
   const showAnswer = (message: Message) => (
     <section className="group/answer">
@@ -176,23 +186,26 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
   return (
     <div className={`flex h-full flex-col ${empty ? 'justify-center' : ''}`}>
       {empty ? (
-        <div className={`${column} pb-6`}>
-          <Owl mood={mood} className="-ml-0.5 size-28" />
-          <h2 className="title mt-5 wrap-break-word">{book ? 'Ask about this book' : `How can I help, ${name}?`}</h2>
-          <p className="mt-2 text-[15px] leading-6 text-soft">
+        <div className={`${column} pb-7 text-center`}>
+          <h2 className="title wrap-break-word">{book ? 'Ask about this book' : `${greeting()}, ${name}`}</h2>
+          <p className="mt-2.5 text-base leading-6 text-soft">
             {book
-              ? 'Xinra searches only this book. Click a source to open its page.'
-              : 'Ask about the PDFs in your library, or anything else. Xinra cannot search the web yet.'}
+              ? 'I search only this book. Click a source to open its page.'
+              : 'Ask me anything, or ask your books. I cannot search the web yet.'}
           </p>
         </div>
       ) : (
         <div
           ref={page}
           onScroll={({ currentTarget: el }) => {
-            followAnswer.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+            // Only a move up stops it. A fast answer can also grow by more than this before the event comes.
+            if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) followAnswer.current = true
+            else if (el.scrollTop < lastTop.current) followAnswer.current = false
+            lastTop.current = el.scrollTop
             setScrolledUp(!followAnswer.current)
           }}
-          className="flex-1 overflow-y-auto py-8 [scrollbar-gutter:stable_both-edges]"
+          // relative: the hidden headings are absolute, and without it they make the page around the chat longer.
+          className="relative flex-1 overflow-y-auto py-8 [scrollbar-gutter:stable_both-edges]"
         >
           <div className={`${column} flex flex-col gap-8`}>
             {loading && !error && (
@@ -201,14 +214,14 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
               </p>
             )}
 
-            {(answer ? messages.slice(0, -1) : messages).map((message, index) =>
+            {messages.map((message, index) =>
               message.role === 'user' ? (
                 <section key={index} className="flex flex-col items-end">
                   <h2 className="sr-only">You</h2>
                   {editing && index === lastQuestion ? (
                     <EditQuestion content={message.content} onSave={edit} onCancel={() => setEditing(false)} />
                   ) : (
-                    <p className="max-w-[85%] rounded-[18px] bg-fill px-4 py-2.5 text-[15px] leading-6 wrap-break-word whitespace-pre-wrap">
+                    <p className="max-w-[85%] rounded-[21px] rounded-br-md bg-bubble px-4 py-2.5 text-base leading-6 text-white wrap-break-word whitespace-pre-wrap">
                       {message.content}
                     </p>
                   )}
@@ -225,26 +238,8 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
                   )}
                 </section>
               ) : (
-                // As wide as the owl and its gap, so all answers start on one line.
-                <div key={index} className="pl-18 max-md:pl-12">
-                  {showAnswer(message)}
-                </div>
+                <div key={index}>{showAnswer(message)}</div>
               ),
-            )}
-
-            {!loading && (
-              <div className="flex items-start gap-4 max-md:gap-3">
-                {/* The owl stays in view next to a long answer. */}
-                <Owl mood={mood} className="sticky top-0 size-14 shrink-0 max-md:size-9" />
-                <div className="flex min-h-14 min-w-0 flex-1 flex-col justify-center gap-4 max-md:min-h-9">
-                  {answer && showAnswer(answer)}
-                  {waiting && (
-                    <p className="text-[15px] leading-6 text-muted">
-                      {searching ? documentId ? 'Searching this book' : 'Searching your documents' : 'Thinking'}
-                    </p>
-                  )}
-                </div>
-              </div>
             )}
 
             {error && (
@@ -268,30 +263,40 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
         {request ? 'Xinra is answering.' : !empty && !loading && !error && 'The answer is complete.'}
       </p>
 
-      <form onSubmit={send} className={`${column} relative pb-4`}>
-        {scrolledUp && !empty && (
-          <button
-            type="button"
-            onClick={scrollDown}
-            aria-label="Go to the latest message"
-            title="Go to the latest message"
-            className="icon-button absolute -top-12 left-1/2 -translate-x-1/2 rounded-full border border-line bg-raised shadow-field hover:bg-window"
-          >
-            <Icon name="down" />
-          </button>
-        )}
-        <div className="flex items-end gap-2 rounded-[22px] border border-line bg-raised p-1.5 shadow-field transition-colors focus-within:border-ink/35">
+      {!empty && <div aria-hidden="true" className="pointer-events-none relative -mt-6 h-6 bg-linear-to-t from-sheet" />}
+      <form onSubmit={send} className={`${column} pb-4`}>
+        {/* The owl sits on the message box, and says there what it does. */}
+        <div className={`flex items-end gap-3 ${empty ? 'justify-center' : 'pl-5'}`}>
+          <Owl mood={mood} coat={book ? 'bronze' : 'steel'} className={`shrink-0 ${empty ? '-mb-7 size-32' : '-mb-3.5 size-16'}`} />
+          {waiting && (
+            <p className="pb-2.5 text-sm text-soft">
+              {searching ? (documentId ? 'Searching this book' : 'Searching your books') : 'Thinking'}
+            </p>
+          )}
+          {scrolledUp && !empty && (
+            <button
+              type="button"
+              onClick={scrollDown}
+              aria-label="Go to the latest message"
+              title="Go to the latest message"
+              className="icon-button mb-2 ml-auto rounded-full border border-line bg-raised shadow-field"
+            >
+              <Icon name="down" />
+            </button>
+          )}
+        </div>
+        <div className="relative flex items-end gap-2 rounded-[26px] border border-line bg-raised p-2 shadow-field transition-colors focus-within:border-tint/50">
           <textarea
             ref={input}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => sendOnEnter(event, send)}
             aria-label="Message to Xinra"
-            placeholder="Write a message"
+            placeholder={book ? 'Ask this book' : 'Message Xinra'}
             autoFocus={!book}
             rows={1}
             maxLength={50000}
-            className="field-sizing-content max-h-48 min-h-8 flex-1 resize-none bg-transparent px-3 py-1 text-[15px] leading-6 max-md:py-2 max-md:text-base outline-none placeholder:text-muted"
+            className="field-sizing-content max-h-48 min-h-9 flex-1 resize-none bg-transparent px-3 py-1.5 text-base leading-6 max-md:py-2.5 outline-none placeholder:text-muted"
           />
           {request ? (
             <button type="button" onClick={() => request.abort()} aria-label="Stop" title="Stop" className={roundButton}>
@@ -309,7 +314,7 @@ export default function Chat({ name, id, onStarted, book, visible }: Props) {
             <select
               value={chosenBook ?? ''}
               onChange={({ target }) => setChosenBook(Number(target.value) || null)}
-              className="button min-w-0 max-w-72 truncate px-2 text-ink"
+              className="button min-w-0 max-w-72 truncate px-3 text-ink"
             >
               <option value="">All books</option>
               {books.map(({ id, title }) => (

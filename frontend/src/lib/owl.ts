@@ -3,6 +3,10 @@ import { isDark, watchTheme } from './theme.ts'
 export type Mood = 'awake' | 'listening' | 'thinking' | 'happy'
 type Point = [number, number]
 
+/** The hue and saturation of the feathers. Each agent has its own: steel is Xinra, bronze is the book agent. */
+const coats = { steel: [216, 24], bronze: [30, 34] }
+export type Coat = keyof typeof coats
+
 // The left half of the owl in public/owl.svg. The right half is its mirror. I is the middle of the eye.
 const corners: Record<string, Point> = {
   E: [11, 5], M: [31, 18], T: [50, 16], N: [50, 36], S: [3, 34], W: [4, 65],
@@ -46,7 +50,8 @@ export function pose(mood: Mood, seconds: number, pointer: Point) {
 
 type Pose = ReturnType<typeof pose>
 
-function draw(c: CanvasRenderingContext2D, now: Pose, open: number, seconds: number, dark: boolean) {
+function draw(c: CanvasRenderingContext2D, coat: Coat, now: Pose, open: number, seconds: number, dark: boolean) {
+  const [hue, saturation] = coats[coat]
   const shape = (points: Point[], color: string) => {
     c.fillStyle = c.strokeStyle = color
     c.beginPath()
@@ -79,7 +84,7 @@ function draw(c: CanvasRenderingContext2D, now: Pose, open: number, seconds: num
     const out = now.thinking * 1.5 * Math.max(0, Math.sin(seconds * 3.2 + distance * 0.09 + shade))
     c.save()
     c.translate((x / distance) * out, (y / distance) * out)
-    shape(points, `hsl(${216 + x * 0.15} 24% ${(dark ? 44 : 35) + 20 * light + shade * 2.2}%)`)
+    shape(points, `hsl(${hue + x * 0.15} ${saturation}% ${(dark ? 44 : 35) + 20 * light + shade * 2.2}%)`)
     c.stroke() // closes the thin gaps between the facets
     c.restore()
   }
@@ -116,7 +121,7 @@ function draw(c: CanvasRenderingContext2D, now: Pose, open: number, seconds: num
 }
 
 /** Draw the owl and keep it alive. It rests when nothing changes, to save power. */
-export function animate(canvas: HTMLCanvasElement) {
+export function animate(canvas: HTMLCanvasElement, coat: Coat) {
   const c = canvas.getContext('2d')!
   const still = matchMedia('(prefers-reduced-motion: reduce)')
   const listeners = new AbortController()
@@ -149,7 +154,7 @@ export function animate(canvas: HTMLCanvasElement) {
       now = { ...now, [key]: Math.abs(rest) > 0.002 ? now[key] + rest * step : goal[key] }
     }
     const open = Math.min(1, Math.abs(time - blink - 90) / 90)
-    draw(c, now, open, still.matches ? 0 : time / 1000, isDark())
+    draw(c, coat, now, open, still.matches ? 0 : time / 1000, isDark())
     if (moving && !still.matches) wake()
   }
 

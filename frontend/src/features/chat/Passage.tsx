@@ -45,14 +45,14 @@ export default function Passage({ link, source, chunkId, path, onEnter, onLeave,
       onToggle={(event) => event.newState === 'closed' && onClose()}
       onPointerEnter={onEnter}
       onPointerLeave={(event) => event.pointerType === 'mouse' && onLeave()}
-      className="inset-auto m-0 w-96 max-w-[calc(100vw-16px)] rounded-xl border border-line bg-raised p-4 text-ink shadow-field"
+      className="inset-auto m-0 w-96 max-w-[calc(100vw-16px)] rounded-[18px] border border-line bg-raised p-4 text-ink shadow-field"
     >
       <p className="text-[13px] leading-5 font-medium wrap-anywhere">{source.document}</p>
       {source.section && <p className="text-xs leading-5 wrap-anywhere text-muted">{source.section}</p>}
       <p tabIndex={0} className="mt-2 max-h-48 overflow-y-auto text-[13px] leading-5 wrap-anywhere whitespace-pre-line text-soft">
         {text}
       </p>
-      <a href={path} onClick={follow} className="mt-3 inline-block text-[13px] underline underline-offset-4">
+      <a href={path} onClick={follow} className="mt-3 inline-block text-[13px] font-medium text-tint underline-offset-4 hover:underline">
         Open {pages(source)}
       </a>
     </div>

@@ -14,12 +14,12 @@ export default function CostChart({ days, dollars, date }: Props) {
   const label = (day: string) => date.format(new Date(day))
 
   return (
-    <figure className="mt-10">
+    <figure className="group-box mt-4 p-5">
       <figcaption className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h2 className="text-[15px] font-semibold">Last {DAYS} days</h2>
         <div className="flex gap-5 text-[13px] text-soft">
           <span className="flex items-center gap-2">
-            <span className="h-3 w-2 rounded-t-sm bg-ink" />
+            <span className="h-3 w-2 rounded-t-sm bg-tint" />
             You paid
           </span>
           <span className="flex items-center gap-2">
@@ -47,7 +47,7 @@ export default function CostChart({ days, dollars, date }: Props) {
                 {costs && (
                   <>
                     <div
-                      className="absolute bottom-0 left-1/2 w-3/5 max-w-4 -translate-x-1/2 rounded-t-sm bg-ink"
+                      className="absolute bottom-0 left-1/2 w-3/5 max-w-4 -translate-x-1/2 rounded-t-sm bg-tint"
                       style={{ height: height(costs.paid_usd) }}
                     />
                     <div

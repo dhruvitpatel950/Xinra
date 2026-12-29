@@ -64,7 +64,7 @@ Use the first method that gives a valid result:
 
 A result is valid when it has at least two sections, all pages exist, and the start pages are in order. Do not use an LLM for this step.
 
-Save the method in `structure_source`, and show it in the Library. The user can then see why a book has no chapters.
+Save the method in `structure_source`, and show it in Books. The user can then see why a book has no chapters.
 
 **Test result, 26 December 2026.** Three free books, with their bookmarks as the correct answer:
 
@@ -237,7 +237,7 @@ Summaries come from untrusted documents. The rules for document text apply to th
 | Ask before large work | Book summaries and processing again need a user action |
 | Make cost visible | Record tokens for each question, document, and summary |
 
-Each chat, embedding, or summary request has a row in `model_calls`, so the Costs page includes it.
+Each chat, embedding, or summary request has a row in `model_calls`, so the Usage page includes it.
 
 ## 9. Evaluation
 

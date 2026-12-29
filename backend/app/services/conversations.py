@@ -31,6 +31,11 @@ def _owned(user_id: int, conversation_id: int):
     return (Conversation.id == conversation_id) & (Conversation.user_id == user_id)
 
 
+def first_title(text: str) -> str:
+    """Return the title of a new chat: the first question in one line."""
+    return " ".join(text.split())[:TITLE_LENGTH]
+
+
 async def start_turn(
     user_id: int,
     conversation_id: int | None,
@@ -50,8 +55,9 @@ async def start_turn(
                 owned = Document.id == document_id, Document.user_id == user_id
                 if not (await session.exec(select(Document.id).where(*owned))).one_or_none():
                     raise NotFound
-            title = " ".join(question.split())[:TITLE_LENGTH]
-            conversation = Conversation(user_id=user_id, document_id=document_id, title=title)
+            conversation = Conversation(
+                user_id=user_id, document_id=document_id, title=first_title(question)
+            )
             session.add(conversation)
             await session.flush()  # PostgreSQL creates the ID here
             conversation_id = conversation.id
@@ -75,9 +81,16 @@ async def start_turn(
             )
             await session.exec(delete(Message).where(in_conversation, Message.id > last_question))
             if question is not None:
-                await session.exec(
-                    update(Message).where(Message.id == last_question).values(content=question)
+                edited = (await session.exec(select(Message).where(Message.id == last_question))).one()
+                await session.exec(  # a title that is still the question changes with it
+                    update(Conversation)
+                    .where(
+                        Conversation.id == conversation_id,
+                        Conversation.title == first_title(edited.content),
+                    )
+                    .values(title=first_title(question))
                 )
+                edited.content = question
         else:
             session.add(
                 Message(

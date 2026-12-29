@@ -1,5 +1,7 @@
 import asyncio
+import struct
 import sys
+import zlib
 
 import pytest
 from sqlalchemy import select, update
@@ -349,3 +351,27 @@ def test_worker_starts_with_the_app_and_survives_an_error(client, monkeypatch):
             client.portal.call(asyncio.sleep, 0.05)
         assert client.get(DOCUMENTS).json()[0]["status"] == "ready"
     assert stored() == [BOOK]
+
+
+def test_cover_is_drawn_once_and_deleted_with_the_book(client, monkeypatch):
+    cover = f"{DOCUMENTS}/{process(client, BOOK)['id']}/cover"
+    response = client.get(cover)
+    assert (response.status_code, response.headers["content-type"]) == (200, "image/png")
+    assert response.headers["cache-control"] == "no-store"
+    width, height = struct.unpack(">II", response.content[16:24])
+    pixels = zlib.decompress(response.content[41:-16])
+    assert (width, height, len(pixels)) == (360, 480, 480 * (360 * 3 + 1))
+    assert pixels[1:4] == b"\xff\xff\xff" and min(pixels[1:1081 * 100]) < 100  # white paper, dark text
+
+    monkeypatch.setattr(ingestion, "run_apart", None)  # a second drawing would fail
+    assert client.get(cover).content == response.content
+    assert len(stored()) == 2
+    assert client.delete(cover.removesuffix("/cover")).status_code == 204
+    assert (client.get(cover).status_code, stored()) == (404, [])
+
+
+def test_book_without_a_readable_page_has_no_cover(client):
+    broken = upload(client).json()["id"]
+    wishlist = client.post(f"{DOCUMENTS}/wishlist", json={"title": "Later"}).json()["id"]
+    assert [client.get(f"{DOCUMENTS}/{book}/cover").status_code for book in (broken, wishlist)] == [404, 404]
+    assert len(stored()) == 1

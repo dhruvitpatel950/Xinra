@@ -11,6 +11,10 @@ from app.services.knowledge import search
 
 # The web page allows 100 MB. The rest is for the other parts of the request.
 MAX_UPLOAD_BYTES = 101 * 1024 * 1024
+PRIVATE_FILE = {
+    "Cache-Control": "no-store",  # another person can use the same browser
+    "X-Content-Type-Options": "nosniff",  # never show an uploaded file as a web page
+}
 
 router = APIRouter(prefix="/api/v1/documents")
 
@@ -104,12 +108,17 @@ async def read_file(document_id: int, user: CurrentUser) -> StreamingResponse:
         content, size = await documents.read_file(user.id, document_id)
     except documents.NotFound:
         raise HTTPException(404, "This PDF does not exist.") from None
-    headers = {
-        "Content-Length": str(size),
-        "Cache-Control": "no-store",  # another person can use the same browser
-        "X-Content-Type-Options": "nosniff",  # never show an uploaded file as a web page
-    }
+    headers = {"Content-Length": str(size)} | PRIVATE_FILE
     return StreamingResponse(content, media_type="application/pdf", headers=headers)
+
+
+@router.get("/{document_id}/cover", response_class=Response)
+async def read_cover(document_id: int, user: CurrentUser) -> Response:
+    try:
+        image = await documents.cover(user.id, document_id)
+    except documents.NotFound:
+        raise HTTPException(404, "This book has no cover.") from None
+    return Response(image, media_type="image/png", headers=PRIVATE_FILE)
 
 
 @router.get("/{document_id}/passages/{chunk_id}")

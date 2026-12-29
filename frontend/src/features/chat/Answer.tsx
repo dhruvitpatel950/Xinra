@@ -3,7 +3,7 @@ import Markdown, { type Components } from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import remarkGfm from 'remark-gfm'
 import CopyButton from '../../components/CopyButton'
-import { pages, type Source } from '../../lib/chat'
+import { groupSources, pages, type Source } from '../../lib/chat'
 import { bookPath, follow } from '../../lib/navigation'
 import Passage, { type Cited } from './Passage'
 
@@ -111,17 +111,24 @@ export default memo(function Answer({ content, sources = [], oneBook }: Props) {
       {sources.length > 0 && (
         <>
           <h3 className="mt-5 text-[13px] leading-5 font-medium text-soft">Sources</h3>
-          <ol className="sources">
-            {sources.map((source, index) => (
-              <li key={index}>
-                <a href={sourcePath(source)} onClick={follow} className="underline-offset-4 hover:underline">
-                  {!oneBook && `${source.document}, `}
-                  {pages(source)}
-                </a>
-                {source.section && <span className="text-muted"> · {source.section}</span>}
-              </li>
-            ))}
-          </ol>
+          {groupSources(sources).map(({ document, items }) => (
+            <div key={items[0].number} className="mt-2 flex w-fit max-w-full gap-3 rounded-2xl bg-fill py-2.5 pr-4 pl-3">
+              <img src="/owl-bronze.svg" alt="" className="size-7 shrink-0" />
+              <div className="min-w-0">
+                {!oneBook && <p className="text-sm leading-5 font-semibold wrap-anywhere">{document}</p>}
+                <ol className="sources">
+                  {items.map(({ number, source }) => (
+                    <li key={number} value={number}>
+                      <a href={sourcePath(source)} onClick={follow} className="underline-offset-4 hover:underline">
+                        {pages(source)}
+                      </a>
+                      {source.section && <span className="text-muted"> · {source.section}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          ))}
         </>
       )}
     </>

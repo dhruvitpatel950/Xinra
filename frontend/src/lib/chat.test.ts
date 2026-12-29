@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { ChatError, type ConversationSummary, copyText, groupChats, streamChat } from './chat.ts'
+import { ChatError, type ConversationSummary, copyText, groupChats, groupSources, recentChats, streamChat } from './chat.ts'
 
 const realFetch = globalThis.fetch
 afterEach(() => {
@@ -84,6 +84,16 @@ test('groups chats by day, and pinned chats come first', () => {
     [['Pinned', 'f'], ['Today', 'a'], ['Yesterday', 'b'], ['Last 7 days', 'c', 'd'], ['Older', 'e']],
   )
   assert.deepEqual(groupChats([], now), [])
+  assert.deepEqual(
+    recentChats(chats, 2).map(([name, chats]) => [name, ...chats.map(({ title }) => title)]),
+    [['Pinned', 'f'], ['Recent', 'a', 'b']],
+  )
+})
+
+test('groups sources by document and keeps their numbers', () => {
+  const source = (document_id: number, document: string) => ({ document_id, document, section: null, page_start: 1, page_end: 1 })
+  const groups = groupSources([source(1, 'A'), source(2, 'B'), source(1, 'A')])
+  assert.deepEqual(groups.map(({ document, items }) => [document, ...items.map(({ number }) => number)]), [['A', 1, 3], ['B', 2]])
 })
 
 test('copies an answer with its sources', () => {

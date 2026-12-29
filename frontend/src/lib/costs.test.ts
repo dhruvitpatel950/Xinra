@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { axisTop, type DayCosts, lastDays } from './costs.ts'
+import { axisTop, type DayCosts, lastDays, paidThisMonth } from './costs.ts'
 
 test('fills days without answers, oldest first', () => {
   const costs = { day: '2026-12-31' } as DayCosts
@@ -14,4 +14,9 @@ test('fills days without answers, oldest first', () => {
 test('axis ends at a round number', () => {
   const values = [0, 0.0000568, 0.23, 0.4, 0.458, 1, 9.1, 120]
   assert.deepEqual(values.map(axisTop), [0.01, 0.00006, 0.4, 0.4, 0.6, 1, 10, 200])
+})
+
+test('adds only the days of this month', () => {
+  const days = [['2027-01-02', 1], ['2027-01-01', 0.5], ['2026-12-31', 9]].map(([day, paid_usd]) => ({ day, paid_usd }) as DayCosts)
+  assert.equal(paidThisMonth(days, Date.parse('2027-01-02T10:00Z')), 1.5)
 })

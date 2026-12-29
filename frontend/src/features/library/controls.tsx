@@ -8,7 +8,7 @@ export function StatusSelect({ book, onChange }: { book: Document; onChange: (st
       value={book.reading_status}
       onChange={(event) => onChange(event.target.value as ReadingStatus)}
       aria-label={`Status of ${book.title}`}
-      className="button px-2"
+      className="button h-8 px-2.5 text-[13px] max-md:h-10"
     >
       {Object.entries(statusNames).map(([value, name]) => (
         <option key={value} value={value}>
@@ -39,7 +39,7 @@ export function UploadButton({ disabled, onFile }: { disabled: boolean; onFile: 
         type="button"
         onClick={() => input.current?.click()}
         disabled={disabled}
-        className="button disabled:cursor-not-allowed disabled:text-muted"
+        className="main-button"
       >
         <Icon name="plus" />
         Upload PDF
@@ -63,7 +63,7 @@ export function BookForm({ title = '', author = '', onSave, onCancel }: FormProp
     onSave(String(data.get('title')), String(data.get('author')))
   }
   const field =
-    'mt-1 block h-8 w-full rounded-lg border border-line bg-raised px-2.5 text-sm text-ink outline-none transition-colors focus:border-ink/35 max-md:h-10 max-md:text-base'
+    'mt-1 block h-9 w-full rounded-xl border border-line bg-raised px-2.5 text-sm text-ink outline-none transition-colors focus:border-tint max-md:h-11 max-md:text-base'
   return (
     <form
       onSubmit={save}

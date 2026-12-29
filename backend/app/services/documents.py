@@ -1,7 +1,10 @@
+import asyncio
 import hashlib
 import re
 from collections.abc import Iterator, Sequence
+from io import BytesIO
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import BinaryIO
 from uuid import uuid4
 
@@ -13,6 +16,9 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.adapters import database, files, search_index
 from app.adapters.database import Document
 from app.services.knowledge import ingestion
+
+COVER_SECONDS = 30
+_one_cover = asyncio.Lock()  # a full shelf must not start a process for each book
 
 
 class NotFound(Exception):
@@ -135,6 +141,34 @@ async def read_file(user_id: int, document_id: int) -> tuple[Iterator[bytes], in
     return found
 
 
+def _cover_key(storage_key: str) -> str:
+    return storage_key.replace(".pdf", ".png")
+
+
+async def cover(user_id: int, document_id: int) -> bytes:
+    """Return the first page as a PNG image. Draw it only once, then keep it with the PDF."""
+    document = await get(user_id, document_id)
+    if not document.storage_key:
+        raise NotFound
+    key = _cover_key(document.storage_key)
+    async with _one_cover:
+        if saved := await run_sync(files.read, key):
+            return await run_sync(b"".join, saved[0])
+        with NamedTemporaryFile(suffix=".pdf") as file:
+            if not await run_sync(files.load, document.storage_key, file):
+                raise NotFound
+            try:
+                image = await ingestion.run_apart("cover", file.name, COVER_SECONDS)
+            except TimeoutError:
+                image = None
+        if not image:
+            raise NotFound
+        async with database.session() as session:
+            await _lock(session, user_id, document_id)  # a deleted book must not leave its cover
+            await run_sync(files.save, key, BytesIO(image))
+    return image
+
+
 async def list_all(user_id: int) -> Sequence[Document]:
     """Return the documents, newest first."""
     async with database.session() as session:
@@ -177,6 +211,7 @@ async def remove(user_id: int, document_id: int) -> None:
         document = await _lock(session, user_id, document_id)
         # The file first: if this fails, the document stays in the list and the user can try again.
         if document.storage_key:
+            await run_sync(files.delete, _cover_key(document.storage_key))
             await run_sync(files.delete, document.storage_key)
         await run_sync(search_index.delete, document_id)
         await session.delete(document)

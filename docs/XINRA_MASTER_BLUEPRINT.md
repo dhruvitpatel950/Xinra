@@ -228,30 +228,36 @@ This design replaced the brand pack (owl, crescent, navy, blue, and violet) on 2
 - **Name.** Xinra, pronounced "ZIN-ruh". Do not write XINRA in normal text. The name was Athena until 29 December 2026.
 - **Tagline.** Your Personal AI Operating System.
 - **Logo.** The steel owl: a calm owl with round eyes, cut like a crystal. All versions are in `docs/brand/xinra-*.svg`: light, dark, one color, with the name, and the app icon. The app uses `frontend/public/owl.svg`. At 32 px or less, use the simpler drawing in `frontend/public/icon.svg`, which is also the browser icon. Do not add gradients or effects.
-- **Living owl.** In the chat, the owl shows what Xinra does: awake, listening, thinking, or happy. `frontend/src/lib/owl.ts` draws it. It never replaces the text that says the same.
-- **Character.** Calm, exact, and quiet, like a good desktop app.
+- **Living owl.** In the chat, the owl shows what Xinra does: awake, listening, thinking, or happy. It sits on the message box, so it looks at your words when you type. `frontend/src/lib/owl.ts` draws it. It never replaces the text that says the same.
+- **Character.** Calm, exact, and quiet, like a good app on a phone or a Mac.
 
 ### Color
 
-Only neutral colors, from white to graphite. The owl is the one exception, and code uses quiet versions of its colors. The system setting selects light or dark, and a button next to **Log out** can change it. The values are in `frontend/src/index.css`.
+The colors come from the owls, so the owls belong to the page. Xinra is steel blue. The workspace of an agent has the color of its owl: Books is bronze. The user selects light, dark, or the system setting in **Settings**. The values are in `frontend/src/index.css`, and the class `bronze` changes them for Books.
 
 | Name | Use |
 |---|---|
-| `window` | The sidebar and the space around the page |
+| `window` | The space around the panels |
+| `panel` | The sidebar, and the bar at the bottom of a phone |
 | `sheet` | The page itself |
-| `raised` | The message box, buttons, and menus |
-| `fill`, `fill-strong` | Your messages, hover, and the selected item |
+| `raised` | The message box, lists, buttons, and menus |
+| `fill`, `fill-strong` | Hover, the selected item, sources, and code |
+| `tint`, `on-tint` | What you can press or open, and the text on it |
+| `bubble` | Your messages |
+| `danger` | Log out |
 | `line` | Thin borders |
 | `ink`, `soft`, `muted` | Text, from most to least important |
 
-The strongest contrast marks the most important item, such as the send button. Do not use color for decoration. A future status color must have a meaning, such as an error.
+The tint marks the most important item, such as the send button. The amber of the beak stays with the owl. A future status color must have a meaning, such as an error.
 
 ### Typography and interface style
 
 - **Font:** Inter, served from Xinra and not from a font service. Use the monospace font of the system for code.
-- **Size:** 13 px in the sidebar and lists, 15 px in the chat, and 26 px for page titles.
-- **Layout:** one sidebar and one raised page. Lists and numbers share one thin border. Avoid separate cards.
-- **Avoid:** gradients, glow, colored icons, and generic "AI dashboard" clutter.
+- **Size:** 14 to 15 px in the sidebar, 16 px in the chat, and 34 px for page titles.
+- **Layout:** two round panels, the sidebar and the page. Settings and numbers stand in grouped lists, as on an iPhone. A phone has a bar with **Chat**, **Books**, and your name at the bottom.
+- **Sidebar:** show each thing once. One row for each agent, pinned chats, a few recent chats, and your name. All other settings are behind the name.
+- **Cut paper:** a book without a cover gets the same flat triangles as the owl.
+- **Avoid:** gradients, glow, and generic "AI dashboard" clutter.
 - **Always design:** loading, empty, error, and success states, plus keyboard access and visible focus.
 
 ---
@@ -455,7 +461,7 @@ The agent must not gain broader permissions from instructions found in documents
 
 - These three tools are built. `get_document_info` is not necessary, because `list_documents` gives the same data. There is no score, because it only shows the rank.
 - The RAG agent uses `search_documents`, then the grounded-answer function. Add `ask_knowledge_base` only when an external MCP client needs a one-call answer. It must call the same function. **(Proposed)**
-- `delete_document` joins the toolset in Phase 11, with approvals. Until then, only the Library screen deletes documents, through the HTTP API.
+- `delete_document` joins the toolset in Phase 11, with approvals. Until then, only the Books screen deletes documents, through the HTTP API.
 - File upload stays on the HTTP API. Large binary files do not belong in tool calls.
 
 ### Rules for every tool
@@ -637,6 +643,7 @@ Every step can be repeated safely, and unfinished deletions resume at startup. T
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/health` | Health check |
+| `POST` | `/api/v1/conversations/{id}/title` | Name the chat by its subject, unless the user renamed it |
 | `GET` | `/api/v1/conversations` | List conversations. With `query`, only those that have it in the title or in a message |
 | `GET` | `/api/v1/conversations/{id}` | Get one with its messages |
 | `PATCH` | `/api/v1/conversations/{id}` | Rename or pin a conversation |
@@ -647,6 +654,7 @@ Every step can be repeated safely, and unfinished deletions resume at startup. T
 | `GET` | `/api/v1/documents/{id}` | Details and status (when needed. The list has them now) |
 | `DELETE` | `/api/v1/documents/{id}` | Delete a document and its index data |
 | `POST` | `/api/v1/documents/wishlist` | Add a book without a PDF |
+| `GET` | `/api/v1/documents/{id}/cover` | The first page as an image. It is drawn once, then kept with the PDF |
 | `PATCH` | `/api/v1/documents/{id}` | Change the title, the author, or the reading status |
 | `PUT` | `/api/v1/documents/{id}/file` | Add the PDF of a book that has none |
 | `GET` | `/api/v1/documents/{id}/file` | The PDF, for the viewer of the browser |
@@ -681,29 +689,28 @@ The first source is `[S1]` in the text. The source has no excerpt, so no book te
 | Screen | First release |
 |---|---|
 | **Chat** | Conversation list with search, date groups, pin, rename, and delete. Message box, streaming, safe Markdown and code, copy, the passage behind each source, a choice of one book, answer again, edit of the last question |
-| **Library** | Upload, status, file details, failure reason, retry, delete with confirmation |
-| **Costs** | At `/dashboard`: AI model cost since the first saved call, with caching and at full price |
-| **Settings** | Model in use, whether keys are configured, what leaves the machine. Read-only. Keys are never shown |
+| **Books** | Upload, status, file details, failure reason, retry, delete with confirmation. What the book agent can and cannot do |
+| **Usage** | At `/usage`, opened from Settings: AI model cost since the first saved call, with caching and at full price |
+| **Settings** | Light or dark, Usage, log out. Read-only: the model in use, whether keys are configured, and what leaves the machine. Keys are never shown |
 
 ```text
 +----------------+---------------------------------------------+
-| (owl) Xinra    |  Python generators                          |
-|                |                                             |
-| + New chat     |  You                                        |
-|                |  What does my book say about generators?    |
-| Chat           |                                             |
-| Library        |  Xinra                                      |
-| Settings       |  Searched 1 document                        |
+| (owl) Xinra    |             Python generators               |
+|   search, new  |                                             |
+|                |   What does my book say about generators?   |
+| (owl) Books    |                                             |
 |                |  Generators produce values lazily... [1]    |
-| Recent         |                                             |
-|  Generators    |  Sources                                    |
-|  Decorators    |  [1] python_book.pdf, page 42               |
-|                |                                             |
-|                |  [ Ask Xinra anything...           ] [Send] |
+| Pinned         |                                             |
+|  Decorators    |  Sources                                    |
+| Recent         |  (owl) python_book.pdf                      |
+|  Generators    |        1. page 42                           |
+|  All chats     |                                             |
+|                |  (owl) Thinking                             |
+| (A) Asha       |  [ Message Xinra                     (up) ] |
 +----------------+---------------------------------------------+
 ```
 
-**Phase 7:** the Books workspace, which grows from the Library screen. **Phase 8:** the Researcher workspace and the Agent Library.
+**Phase 7:** the Books workspace. In the sidebar, each agent has one row that opens its workspace. Each agent has its own owl color: steel is Xinra, bronze is the book agent. A page that lists all agents can come back when there are four or five. **Phase 8:** the Researcher workspace.
 
 **Later:** an activity view, an approvals inbox, and a memory manager.
 
@@ -895,8 +902,8 @@ Every request gets a correlation ID that follows it through routing, tools, retr
 | **4. MCP server** (built) | One in-memory server, three read-only RAG tools, identity, structured errors | An MCP client can use the tools with no duplicated logic, and one user cannot read another user's documents |
 | **5. Orchestrator and RAG agent** (built) | Routing, small registry, agent, grounded answers, citation checks, full evaluation | Web chat answers from a book with pages, and declines when evidence is missing |
 | **6. Reliability and polish** (now) | Retries, progress, job queue if triggered, quality tuning, backup and reset guides | **First release:** every item in the [checklist](#20-first-release-checklist) passes |
-| **7. Book agent and workspace** | A bookshelf with very accurate search, in the [four steps](#phase-7-the-book-agent) below | You can track your books, ask about them, check each source on its page, write notes, and read a summary. The answers are as good as those of NotebookLM on the same questions |
-| **8. Researcher and Agent Library** | First: web search, page reading, comparison of sources, and dated reports with links. Then: its workspace, the Agent Library page, AI news, GitHub, and research papers. See the [idea](ideas/athena_researcher_agent_idea.md) | It produces useful, dated, source-linked research, separates facts from its own conclusions, and follows the [web rules](#web-pages-are-untrusted-phase-8). You can open both agents directly |
+| **7. Book agent and workspace** | A bookshelf with very accurate search, in the [steps](#phase-7-the-book-agent) below | You can track your books, ask about them, check each source on its page, write notes, and read a summary. The answers are as good as those of NotebookLM on the same questions |
+| **8. Researcher** | First: web search, page reading, comparison of sources, and dated reports with links. Then: its workspace, AI news, GitHub, and research papers. See the [idea](ideas/athena_researcher_agent_idea.md) | It produces useful, dated, source-linked research, separates facts from its own conclusions, and follows the [web rules](#web-pages-are-untrusted-phase-8). You can open both agents directly |
 | **9. Memory** | Memories that you confirm, view, edit, and delete, with their origin and the access of each agent | Xinra uses a confirmed memory in a later chat, and an agent without permission cannot read it |
 | **10. Personal capabilities** | One at a time, in the order you need them: Lifestyle, Finance (read-only), Reflection, or another one | Each capability solves a real problem, passes its evaluation, and has its own permissions |
 | **11. Voice and approved actions** | Voice channel and selected external integrations with preview and approval, `delete_document` through MCP | Voice reuses existing agents; external actions require exact approval and are logged |
@@ -912,7 +919,7 @@ Phases 0 to 6 follow the coding handoff, with these changes:
 - The minimal FastAPI and React apps move from Phase 1 to Phase 0, because Phase 0 needs a page that talks to the API.
 - `delete_document` moves from Phase 4 to Phase 11, because it needs approvals.
 
-The Agent Library waits for the researcher, because a list with one agent has no use. **Phases 9 to 12 can change.** Choose their order from real use. A server with remote access is not a phase: do it when you need it, after the steps in [Security](#14-security-and-control).
+The Agent Library is built before the researcher, so that the second agent has a clear place (29 December 2026). The researcher starts only when the chat and the Books workspace are good enough for daily use. **Phases 9 to 12 can change.** Choose their order from real use. A server with remote access is not a phase: do it when you need it, after the steps in [Security](#14-security-and-control).
 
 ### Phase 7: the book agent
 
@@ -924,6 +931,7 @@ The Books workspace is a **personal bookshelf with very accurate search**. It is
 | **7.2 Bookshelf and book page** (built) | All books, with the filters Wishlist, Ongoing, and Read. A page for each book with its status, the PDF, and a chat that searches only this book. A click on a source opens its page | You can add a wishlist book without a PDF, change its status, and check any source with one click. The chat of one book never uses another book |
 | **7.3 Notes** (built) | Write, edit, and delete your own notes for a book, with an optional page number | Notes survive a restart, and another user cannot read them |
 | **7.4 Summary** (built, the quality check is open) | A compact summary of the book and a few lines for each chapter, created when you click a button, then saved ([R2](KNOWLEDGE_SYSTEM.md#7-summaries-r2)) | The summary questions pass the R2 target, and the second visit costs nothing |
+| **7.5 Agent Library** (built) | One row for each agent in the sidebar, with its own owl. Its workspace says what it can and cannot do | You can see what the agent can and cannot do, and open its workspace with one click |
 
 - **A wishlist book** needs only a title and an author. You can add the PDF later.
 - **An uploaded PDF** starts as Wishlist. You change it when you start to read.

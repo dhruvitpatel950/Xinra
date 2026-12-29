@@ -133,7 +133,7 @@ function NoteForm({ label, note, pageCount, onSave, onCancel }: FormProps) {
   }
 
   const field =
-    'rounded-lg border border-line bg-raised text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-ink/35 max-md:text-base'
+    'rounded-xl border border-line bg-raised text-sm text-ink outline-none transition-colors placeholder:text-muted focus:border-tint max-md:text-base'
   return (
     <form onSubmit={save}>
       <textarea

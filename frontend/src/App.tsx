@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from './components/Icon'
 import Chat from './features/chat/Chat'
-import Dashboard from './features/dashboard/Dashboard'
 import Book, { type OpenBook } from './features/library/Book'
 import Library from './features/library/Library'
 import Login from './features/login/Login'
 import Settings from './features/settings/Settings'
-import { getUser, logOut, type User } from './lib/auth'
+import Usage from './features/usage/Usage'
+import { getUser, type User } from './lib/auth'
 import {
   changeConversation,
   type ChatError,
@@ -14,16 +14,21 @@ import {
   deleteConversation,
   groupChats,
   listConversations,
+  recentChats,
 } from './lib/chat'
 import { bookPath, follow, go, readBookPath } from './lib/navigation'
 import { place } from './lib/place'
-import { isDark, switchTheme, watchTheme } from './lib/theme'
 
-type Screen = 'chat' | 'library' | 'dashboard' | 'settings'
+type Screen = 'chat' | 'library' | 'settings' | 'usage'
 
-const titles = { chat: 'Xinra', library: 'Library | Xinra', dashboard: 'Costs | Xinra', settings: 'Settings | Xinra' }
+const titles = {
+  chat: 'Xinra',
+  library: 'Books | Xinra',
+  settings: 'Settings | Xinra',
+  usage: 'Usage | Xinra',
+}
 const currentScreen = () =>
-  (location.pathname.match(/^\/(library|dashboard|settings)(\/|$)/)?.[1] ?? 'chat') as Screen
+  (location.pathname.match(/^\/(library|settings|usage)(\/|$)/)?.[1] ?? 'chat') as Screen
 const chatId = () => Number(location.pathname.match(/^\/chat\/(\d+)\/?$/)?.[1]) || null
 const chatPath = (id: number | null) => (id ? `/chat/${id}` : '/')
 
@@ -68,18 +73,18 @@ export default function App() {
 }
 
 function Workspace({ name }: User) {
-  const dark = useSyncExternalStore(watchTheme, isDark)
   const [screen, setScreen] = useState(currentScreen)
   // A new number opens the chat again. The ID alone cannot do that: a new chat gets it later.
   const [chat, setChat] = useState(() => ({ number: 0, id: chatId() }))
   const [book, setBook] = useState(() => nextBook(null))
   const [conversations, setConversations] = useState<ConversationSummary[]>([])
-  const [query, setQuery] = useState('')
+  const [allChats, setAllChats] = useState(false)
+  const [query, setQuery] = useState<string | null>(null) // null: the search box is closed
   const [found, setFound] = useState<ConversationSummary[] | null>(null) // null: no search
   const [listVersion, setListVersion] = useState(0)
   const [listFailed, setListFailed] = useState(false)
   const [small, setSmall] = useState(() => localStorage.getItem('sidebar') === 'small') // not for a phone
-  const chatList = useRef<HTMLElement>(null)
+  const sidebar = useRef<HTMLElement>(null)
 
   const loadList = () => setListVersion((version) => version + 1)
   useEffect(() => {
@@ -93,7 +98,7 @@ function Workspace({ name }: User) {
   }, [listVersion])
 
   useEffect(() => {
-    if (!query.trim()) return setFound(null)
+    if (!query?.trim()) return setFound(null)
     let current = true // an old search can answer after a new one
     const timer = setTimeout(() => {
       listConversations(query.trim()).then(
@@ -113,7 +118,7 @@ function Workspace({ name }: User) {
   }
 
   function update() {
-    chatList.current?.hidePopover() // open only on a phone
+    sidebar.current?.hidePopover() // open only on a phone
     setScreen(currentScreen())
     setBook(nextBook)
     // Show a chat in one place only, or the other one keeps old messages.
@@ -177,132 +182,124 @@ function Workspace({ name }: User) {
       href: path,
       'aria-current': current ? ('page' as const) : undefined,
       onClick: follow,
-      className:
-        'flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-[13px] text-soft transition-colors hover:bg-fill aria-[current]:bg-fill-strong aria-[current]:font-medium aria-[current]:text-ink max-md:h-10 max-md:text-sm',
     }
   }
 
-  async function leave() {
-    try {
-      await logOut()
-    } catch {
-      return alert('Xinra could not log you out. Try again.')
-    }
-    location.replace('/') // a new page, so nothing of this user stays in the tab
-  }
-
-  // Larger screens show the list of chats, so mark only the open chat there.
-  const chatLink = link(chatPath(chat.id), screen === 'chat')
+  const inSettings = screen === 'settings' || screen === 'usage'
   const title = conversations.find(({ id }) => id === chat.id)?.title
-  const label = small ? 'md:sr-only' : ''
-  const groups: [string, ConversationSummary[]][] = found ? [['Results', found]] : groupChats(conversations)
+  const groups: [string, ConversationSummary[]][] = found
+    ? [['Results', found]]
+    : allChats
+      ? groupChats(conversations)
+      : recentChats(conversations)
 
   return (
-    <div className="flex h-dvh flex-col bg-window text-ink md:flex-row">
+    <div
+      className={`flex h-dvh flex-col bg-window text-ink transition-colors duration-300 motion-reduce:transition-none md:flex-row ${screen === 'library' ? 'bronze' : ''}`}
+    >
       <title>{titles[screen]}</title>
 
+      {/* On a phone the sidebar opens over the page, and the bar at the bottom changes the screen. */}
       <header
-        className={`flex h-14 shrink-0 items-center gap-2 px-3 md:h-auto md:flex-col md:items-stretch md:gap-4 md:pt-4 md:pb-2 ${small ? 'md:w-14' : 'md:w-60'}`}
+        ref={sidebar}
+        id="sidebar"
+        popover="auto"
+        className={`inset-y-0 right-auto left-0 m-0 h-dvh max-h-none w-72 flex-col overflow-hidden rounded-r-[22px] border border-line bg-panel px-2.5 pt-3.5 pb-2.5 text-ink shadow-field open:flex backdrop:bg-black/35 md:static md:my-2.5 md:ml-2.5 md:flex md:h-auto md:shrink-0 md:rounded-[22px] ${small ? 'md:w-16' : 'md:w-66'}`}
       >
-        <div className={`flex items-center gap-2 ${small ? 'md:flex-col' : 'md:h-8 md:pl-2'}`}>
-          <img src="/icon.svg" alt="" className="size-7" />
-          <span className={`text-[15px] font-semibold tracking-[-0.01em] max-md:sr-only ${label}`}>Xinra</span>
+        <div className={`flex shrink-0 items-center ${small ? 'md:flex-col md:gap-1' : 'pl-2'}`}>
+          <a
+            {...link(chatPath(chat.id), false)}
+            title="Open the chat"
+            className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl ${small ? 'md:mb-2' : ''}`}
+          >
+            <img src="/icon.svg" alt="" className="size-7.5 shrink-0" />
+            <span className={`text-[17px] font-[650] tracking-[-0.02em] ${small ? 'md:sr-only' : ''}`}>Xinra</span>
+          </a>
           <button
             type="button"
             onClick={resize}
             aria-expanded={!small}
             aria-label="Sidebar"
             title={small ? 'Show the sidebar' : 'Hide the sidebar'}
-            className={`icon-button max-md:hidden ${small ? '' : 'ml-auto'}`}
+            className="icon-button max-md:hidden"
           >
             <Icon name="sidebar" />
           </button>
+          <button
+            type="button"
+            onClick={() => setQuery(query === null ? '' : null)}
+            aria-expanded={query !== null}
+            aria-label="Search chats"
+            title="Search chats"
+            className={`icon-button text-tint ${small ? 'md:hidden' : ''}`}
+          >
+            <Icon name="search" />
+          </button>
+          <button type="button" onClick={newChat} aria-label="New chat" title="New chat" className="icon-button text-tint">
+            <Icon name="compose" />
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={newChat}
-          title="New chat"
-          className={`icon-button order-last text-[13px] font-medium md:order-none md:border md:border-line md:bg-raised md:text-ink md:hover:bg-sheet ${small ? '' : 'md:w-full md:justify-start md:gap-2 md:px-2'}`}
-        >
-          <Icon name="compose" />
-          <span className={`max-md:sr-only ${label}`}>New chat</span>
-        </button>
-
-        {/* A phone has no space for the icons. */}
-        <nav aria-label="Screens" className="flex gap-0.5 max-md:*:px-2 max-md:[&_svg]:hidden md:flex-col">
-          <a {...chatLink} title="Chat" className={`${chatLink.className} ${chat.id && !small ? 'md:not-hover:bg-transparent!' : ''}`}>
-            <Icon name="chat" />
-            <span className={label}>Chat</span>
-          </a>
-          <a {...link('/library', screen === 'library')} title="Library">
-            <Icon name="library" />
-            <span className={label}>Library</span>
-          </a>
-          <a {...link('/dashboard', screen === 'dashboard')} title="Costs">
-            <Icon name="costs" />
-            <span className={label}>Costs</span>
+        {/* Each agent has one row, with its own owl. */}
+        <nav aria-label="Agents" className="mt-2.5 max-md:hidden">
+          <a {...link('/library', screen === 'library')} title="Books" className={`sidebar-row h-10 text-[15px] ${small ? 'justify-center' : ''}`}>
+            <img src="/owl-bronze.svg" alt="" className="size-6 shrink-0" />
+            <span className={small ? 'sr-only' : ''}>Books</span>
           </a>
         </nav>
 
-        <button type="button" popoverTarget="chat-list" className="icon-button ml-auto md:hidden">
-          <Icon name="list" />
-          <span className="sr-only">Saved chats and account</span>
-        </button>
-        {/* On a phone this opens over the page. On a larger screen it is always visible. */}
-        <nav
-          ref={chatList}
-          id="chat-list"
-          popover="auto"
-          aria-labelledby="chat-list-title"
-          className={`inset-x-3 top-16 bottom-auto m-0 max-h-[70dvh] w-auto flex-col rounded-xl border border-line bg-raised p-2 text-ink shadow-field open:flex md:static md:max-h-none md:min-h-0 md:flex-1 md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none ${small ? 'md:hidden' : 'md:flex'}`}
-        >
-          <h2 id="chat-list-title" className="sr-only">
-            Saved chats
-          </h2>
-          {conversations.length > 0 && (
+        <nav aria-label="Chats" className={`mt-3 flex min-h-0 flex-1 flex-col ${small ? 'md:invisible' : ''}`}>
+          {query !== null && (
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              aria-label="Search chats"
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape') return
+                event.preventDefault() // on a phone, Escape would also close the sidebar
+                setQuery(null)
+              }}
+              aria-label="Words in a chat"
               placeholder="Search chats"
+              autoFocus
               maxLength={200}
-              className="mb-3 h-8 w-full shrink-0 rounded-lg bg-fill px-2.5 text-[13px] -outline-offset-2 placeholder:text-muted max-md:h-10 max-md:text-base"
+              className="mb-3 h-9 w-full shrink-0 rounded-xl bg-fill px-3 text-sm -outline-offset-2 placeholder:text-muted max-md:h-11 max-md:text-base"
             />
           )}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {listFailed ? (
-              <div className="px-2 text-[13px] leading-5 text-soft">
+              <div className="px-2.5 text-sm leading-5 text-soft">
                 <p>Xinra could not load your chats.</p>
                 <button type="button" onClick={loadList} className="button mt-3">
                   Try again
                 </button>
               </div>
             ) : (found ?? conversations).length === 0 ? (
-              <p role="status" className="px-2 text-[13px] text-muted">{found ? 'No chat has these words' : 'No chats yet'}</p>
+              <p role="status" className="px-2.5 text-sm text-muted">
+                {found ? 'No chat has these words' : 'No chats yet'}
+              </p>
             ) : (
               groups.map(([name, chats]) => (
                 <section key={name} className="mb-4">
-                  <h3 className="px-2 pb-1 text-xs font-medium text-muted">{name}</h3>
-                  <ul className="flex flex-col gap-0.5">
+                  <h2 className="px-2.5 pb-1 text-[13px] font-semibold text-muted">{name}</h2>
+                  <ul>
                     {chats.map((conversation) => (
                       <li key={conversation.id} className="group relative">
-                        <a 
+                        <a
                           {...(conversation.document_id
                             ? link(
                                 bookPath(conversation.document_id, null, conversation.id),
                                 conversation.id === (screen === 'chat' ? chat.id : book?.chat.id),
                               )
                             : link(chatPath(conversation.id), screen === 'chat' && conversation.id === chat.id))}
+                          className="sidebar-row h-9 pr-9 text-sm text-soft max-md:pr-11"
                         >
+                          <span className="truncate">{conversation.title}</span>
                           {conversation.document_id && (
-                            <span title="Chat about one book" className="text-muted">
-                              <Icon name="library" />
-                              <span className="sr-only">Chat about one book: </span>
+                            <span title="Chat about one book" className="size-1.5 shrink-0 rounded-full bg-[#b0815a]">
+                              <span className="sr-only">(chat about one book)</span>
                             </span>
                           )}
-                          <span className="truncate pr-6">{conversation.title}</span>
                         </a>
                         <ChatMenu
                           chat={conversation}
@@ -316,51 +313,49 @@ function Workspace({ name }: User) {
                 </section>
               ))
             )}
-          </div>
-          <div className="mt-2 flex items-center gap-2 border-t border-line pt-2 pl-2">
-            <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{name}</span>
-            <a
-              href="/settings"
-              onClick={follow}
-              aria-label="Settings"
-              title="Settings"
-              aria-current={screen === 'settings' ? 'page' : undefined}
-              className="icon-button aria-[current]:bg-fill-strong aria-[current]:text-ink"
-            >
-              <Icon name="settings" />
-            </a>
-            <button
-              type="button"
-              onClick={switchTheme}
-              aria-label={dark ? 'Light mode' : 'Dark mode'}
-              title={dark ? 'Light mode' : 'Dark mode'}
-              className="icon-button"
-            >
-              <Icon name={dark ? 'sun' : 'moon'} />
-            </button>
-            <button type="button" onClick={leave} aria-label="Log out" title="Log out" className="icon-button">
-              <Icon name="logout" />
-            </button>
+            {!found && !listFailed && (allChats || recentChats(conversations).flatMap(([, chats]) => chats).length < conversations.length) && (
+              <button type="button" onClick={() => setAllChats(!allChats)} className="sidebar-row -mt-3 h-9 text-sm text-tint">
+                {allChats ? 'Fewer chats' : 'All chats'}
+              </button>
+            )}
           </div>
         </nav>
+
+        <div className="mt-2 border-t border-line pt-2 max-md:hidden">
+          <a {...link('/settings', inSettings)} title="Settings" className={`sidebar-row h-11 text-[15px] ${small ? 'justify-center px-0' : ''}`}>
+            <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-tint text-[13px] font-semibold text-on-tint">
+              {[...name][0].toUpperCase()}
+            </span>
+            <span className={small ? 'sr-only' : 'truncate'}>
+              {name}
+              <span className="sr-only">, settings</span>
+            </span>
+          </a>
+        </div>
       </header>
 
-      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-sheet max-md:border-t max-md:border-line md:my-2 md:mr-2 md:rounded-xl md:border md:border-line md:shadow-sheet">
+      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-sheet transition-colors duration-300 motion-reduce:transition-none md:m-2.5 md:rounded-[22px] md:border md:border-line md:shadow-field">
         {/* The chat stays in the page, so its messages and scroll position are not lost. */}
         <main className={`absolute inset-0 flex flex-col ${screen === 'chat' ? '' : 'invisible'}`}>
-          <h1 className={title ? 'shrink-0 truncate border-b border-line px-4 py-2.5 text-[13px] leading-5 font-medium md:px-6' : 'sr-only'}>
-            {title ?? 'Chat'}
-          </h1>
+          <div className={`flex h-12 shrink-0 items-center px-1.5 md:px-6 ${title ? '' : 'md:sr-only'}`}>
+            <button type="button" popoverTarget="sidebar" aria-label="Chats" className="icon-button text-tint md:hidden">
+              <Icon name="list" />
+            </button>
+            <h1 className={`min-w-0 flex-1 truncate text-center text-[15px] font-semibold ${title ? '' : 'opacity-0'}`}>{title ?? 'Chat'}</h1>
+            <button type="button" onClick={newChat} aria-label="New chat" className="icon-button text-tint md:hidden">
+              <Icon name="compose" />
+            </button>
+          </div>
           <div className="min-h-0 flex-1">
-            <Chat key={chat.number} name={name} id={chat.id} onStarted={started} visible={screen === 'chat'} />
+            <Chat key={chat.number} name={name} id={chat.id} onStarted={started} onNamed={loadList} visible={screen === 'chat'} />
           </div>
         </main>
         {screen !== 'chat' && (
           <div className="absolute inset-0 overflow-y-auto">
-            {screen === 'dashboard' ? (
-              <Dashboard />
+            {screen === 'usage' ? (
+              <Usage />
             ) : screen === 'settings' ? (
-              <Settings />
+              <Settings name={name} />
             ) : book ? (
               <Book
                 key={book.id}
@@ -371,6 +366,7 @@ function Workspace({ name }: User) {
                   setBookChat(id)
                   loadList()
                 }}
+                onNamed={loadList}
                 onDeleted={() => {
                   loadList()
                   go('/library')
@@ -382,6 +378,21 @@ function Workspace({ name }: User) {
           </div>
         )}
       </div>
+
+      <nav aria-label="Screens" className="flex shrink-0 border-t border-line bg-panel px-3 py-1 md:hidden">
+        <a {...link(chatPath(chat.id), screen === 'chat')} className="tab">
+          <Icon name="chat" />
+          Chat
+        </a>
+        <a {...link('/library', screen === 'library')} className="tab">
+          <Icon name="library" />
+          Books
+        </a>
+        <a {...link('/settings', inSettings)} className="tab">
+          <Icon name="person" />
+          <span className="max-w-full truncate">{name}</span>
+        </a>
+      </nav>
     </div>
   )
 }
@@ -396,7 +407,7 @@ function ChatMenu({ chat, onPin, onRename, onDelete }: MenuProps) {
     popoverTarget: id,
     popoverTargetAction: 'hide' as const,
     className:
-      'flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-[13px] text-soft transition-colors hover:bg-fill hover:text-ink max-md:h-10 max-md:text-sm',
+      'flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-soft transition-colors hover:bg-fill hover:text-ink max-md:h-11',
   }
   return (
     <>
@@ -406,7 +417,7 @@ function ChatMenu({ chat, onPin, onRename, onDelete }: MenuProps) {
         popoverTarget={id}
         aria-label={`Options for ${chat.title}`}
         title="Options"
-        className="icon-button absolute top-0 right-0 hover:bg-transparent group-hover:opacity-100 focus-visible:opacity-100 pointer-fine:opacity-0"
+        className="icon-button absolute top-0 right-0 text-inherit hover:bg-transparent group-hover:opacity-100 focus-visible:opacity-100 pointer-fine:opacity-0"
       >
         <Icon name="more" />
       </button>
@@ -414,7 +425,7 @@ function ChatMenu({ chat, onPin, onRename, onDelete }: MenuProps) {
         id={id}
         popover="auto"
         // Before it opens, so it does not jump. The size is that of the largest version.
-        onBeforeToggle={({ currentTarget }) => place(currentTarget, button.current!.getBoundingClientRect(), 144, 130)}
+        onBeforeToggle={({ currentTarget }) => place(currentTarget, button.current!.getBoundingClientRect(), 144, 142)}
         className="inset-auto m-0 w-36 rounded-xl border border-line bg-raised p-1 shadow-field"
       >
         <button {...item} onClick={onPin}>

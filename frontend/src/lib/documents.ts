@@ -67,6 +67,9 @@ export const readPassage = async (id: number, chunkId: number): Promise<string> 
 
 export const fileUrl = (id: number) => `/api/v1/documents/${id}/file`
 
+/** The first page of the PDF, as an image. */
+export const coverUrl = (id: number) => `/api/v1/documents/${id}/cover`
+
 export const deleteDocument = (id: number) => request(`/${id}`, { method: 'DELETE' })
 
 export const retryDocument = (id: number) => request(`/${id}/retry`, { method: 'POST' })

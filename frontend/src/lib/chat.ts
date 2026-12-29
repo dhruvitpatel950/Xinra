@@ -38,6 +38,8 @@ export const listConversations = async (query = ''): Promise<ConversationSummary
 export const getConversation = async (id: number): Promise<Conversation> =>
   (await request(`/${id}`)).json()
 export const deleteConversation = (id: number) => request(`/${id}`, { method: 'DELETE' })
+/** Let Xinra name the chat by its subject. The server keeps a title that the user wrote. */
+export const nameConversation = (id: number) => request(`/${id}/title`, { method: 'POST' })
 export const changeConversation = (id: number, change: { title?: string; pinned?: boolean }) =>
   request(`/${id}`, {
     method: 'PATCH',
@@ -60,8 +62,28 @@ export function groupChats(chats: ConversationSummary[], now = new Date()): [str
     .filter(([, chats]) => chats.length > 0)
 }
 
+/** The short list of the sidebar. "All chats" shows the rest. */
+export function recentChats(chats: ConversationSummary[], count = 7): [string, ConversationSummary[]][] {
+  const lists: [string, ConversationSummary[]][] = [
+    ['Pinned', chats.filter(({ pinned }) => pinned)],
+    ['Recent', chats.filter(({ pinned }) => !pinned).slice(0, count)],
+  ]
+  return lists.filter(([, chats]) => chats.length > 0)
+}
+
 export const pages = ({ page_start, page_end }: Source) =>
   page_start === page_end ? `page ${page_start}` : `pages ${page_start}–${page_end}`
+
+/** Put the sources under their documents. Each one keeps its number from the answer. */
+export function groupSources(sources: Source[]) {
+  const groups = new Map<number, { document: string; items: { number: number; source: Source }[] }>()
+  sources.forEach((source, index) => {
+    const group = groups.get(source.document_id) ?? { document: source.document, items: [] }
+    group.items.push({ number: index + 1, source })
+    groups.set(source.document_id, group)
+  })
+  return [...groups.values()]
+}
 
 /** The answer as text for another program, with its sources. */
 export function copyText(content: string, sources: Source[] = []): string {

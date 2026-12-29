@@ -6,6 +6,58 @@ What was built, why, what failed, and what is still unverified. Xinra was called
 
 ---
 
+## 2026-12-30: New sidebar, colors, and a place for the owl
+
+- **Why:** the sidebar had several ways to do the same thing, and the owl looked like a sticker on a grey page. The user chose the new design from a clickable mock-up.
+- **Built:** a short sidebar: Books, pinned chats, seven recent chats with **All chats** below them, and the name of the user. Search and new chat are icons.
+- **Built:** Settings as grouped lists, with light, dark, or automatic, the models, what leaves the computer, and log out. **Costs** is now **Usage**, inside Settings, at `/usage`.
+- **Built:** colors from the owls. Xinra is steel blue, and Books is bronze. The owl sits on the message box, and "Thinking" stands next to it.
+- **Built:** a phone has a bar at the bottom, and the chats open from the left.
+- **Removed:** the Agents page and its address, one day after it was built. One agent does not need a list. Its text is now under the shelf. The address `/dashboard` is also gone.
+- **Repaired:** a very fast answer could grow faster than the page followed it, so the end stayed hidden.
+- **Tested:** the backend and frontend tests, and Chrome with the real server and a fake model, in light and dark, also at 390 and 320 px.
+- **Not verified:** Firefox, Safari, and a real phone.
+
+## 2026-12-29: Covers, chat names, and three repairs
+
+- **Why:** a look at the running app with real data, in the browser of the user.
+- **Repaired:** the page of a book could scroll away into an empty area. The hidden headings of a chat are absolute, so they made the page around the chat longer. The scroll area of the chat is now `relative`.
+- **Repaired:** the last source of an answer could stay under the message box.
+- **Changed:** the sources stand under the name of their book, which appears once. They keep their numbers.
+- **Changed:** a book opens with its full first page visible. A source or a chapter still opens in full width, to read it.
+- **Built:** the shelf shows covers. Xinra draws the first page in a separate process, and keeps the image with the PDF. A book without a PDF gets a plain cover with its title.
+- **Built:** Xinra names a chat by its subject after the answer. A greeting is not a subject, so Xinra tries again after the next answer, up to three questions. It never replaces a name that the user wrote.
+- **Decided:** no image library. The PNG file needs only `zlib` and a few lines.
+- **Tested:** the backend and frontend tests, and Chrome with the real server and a fake model, also at phone width.
+- **Not verified:** the chat names of the real model, Firefox, Safari, and a real phone.
+- **Known limit:** old chats keep their names, unless you continue a short one.
+
+## 2026-12-29: The Agents page
+
+- **Why:** the plan put this page after the researcher. The user wants the base settled first: the agents, the Books workspace, and the chat.
+- **Built:** an **Agents** page with the book agent: what it can do, what it cannot do, and a button to its workspace.
+- **Changed:** **Library** is now **Books** and stands under **Agents** in the sidebar. The address is still `/library`, so old links work.
+- **Built:** the book agent has a bronze owl, on the Agents page and in the chat of a book. Xinra keeps the steel owl.
+- **Decided:** the page shows only agents that exist, so there is no card for the researcher yet.
+- **Tested:** the backend and frontend tests, and Chrome with the real server and a fake model, also at phone width.
+- **Not verified:** Firefox, Safari, and a real phone.
+
+## 2026-12-29: Ten questions to the book agent
+
+- **Tested:** ten questions about one real book of 118 pages, two times, in the running app with the real model. The types: simple facts, a date in a long timeline, numbers, vague words, causes, two linked stories, a follow-up, stories from several chapters, a mistake in the book, and something that the book does not contain. Claude wrote the questions and the expected answers from the text before the test, and also marked the answers.
+- **Result:** all ten correct in both runs, with the correct pages and no invented facts. Where the book has a wrong year, Xinra gave the year of the book and said that it is wrong.
+- **Small faults:** one answer said that it searched the book "thoroughly" after two searches, and cited two passages that do not matter. A few words in long answers are not exactly on the cited page.
+- **Speed and cost:** most answers started after 2 to 4 seconds. One took 18 seconds. Both runs together cost 0.02 US dollars.
+- **Not verified:** a comparison with NotebookLM, a library with many books, and marking by a person.
+
+## 2026-12-29: Notes for FastAPI MCP and Pydantic AI
+
+- **Built:** two learning notes in `docs/notes/`: `fastapi-mcp.md` and `pydantic-ai.md`.
+- **Corrected:** the MCP notes still said that no other program can reach the tools. Since `/mcp`, that is wrong.
+- **Found:** the installed FastMCP refuses FastAPI's `Depends` in a tool. The FastAPI docs still warn that the model can see it.
+- **Tested:** all `python` examples in both notes, with test models, and all links.
+- **Not verified:** the examples marked with **Not run**. They need a real model or a running server.
+
 ## 2026-12-29: A complete chat screen
 
 - **Why:** a comparison with ChatGPT, Claude, Perplexity, and NotebookLM. Xinra could answer, but you could not easily find, use, or check an answer.

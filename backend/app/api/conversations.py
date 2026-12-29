@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, StringConstraints, model_validator
 
 from app.api.auth import CurrentUser
-from app.services import conversations
+from app.services import conversations, titles
 
 router = APIRouter(prefix="/api/v1/conversations")
 
@@ -80,6 +80,15 @@ async def change_conversation(
 ) -> None:
     try:
         await conversations.change(user.id, conversation_id, change.model_dump(exclude_unset=True))
+    except conversations.NotFound:
+        raise HTTPException(404, "This chat does not exist.") from None
+
+
+@router.post("/{conversation_id}/title", status_code=204)
+async def name_conversation(conversation_id: int, user: CurrentUser) -> None:
+    """Name the chat by its subject. Without a subject or a model, the title stays."""
+    try:
+        await titles.create(user.id, conversation_id)
     except conversations.NotFound:
         raise HTTPException(404, "This chat does not exist.") from None
 

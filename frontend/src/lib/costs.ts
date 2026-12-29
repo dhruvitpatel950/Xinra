@@ -18,6 +18,12 @@ export function lastDays(days: DayCosts[], count: number, now = Date.now()) {
   })
 }
 
+/** The money paid in the month of `now` (UTC). */
+export function paidThisMonth(days: DayCosts[], now = Date.now()): number {
+  const month = new Date(now).toISOString().slice(0, 7)
+  return days.filter(({ day }) => day.startsWith(month)).reduce((sum, { paid_usd }) => sum + paid_usd, 0)
+}
+
 /** The top of a chart axis: a round number that is not below the highest value. */
 export function axisTop(highest: number): number {
   if (highest <= 0) return 0.01

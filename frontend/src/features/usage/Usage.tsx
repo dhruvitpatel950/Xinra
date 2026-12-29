@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import Icon from '../../components/Icon'
 import { api } from '../../lib/api'
 import type { CostReport } from '../../lib/costs'
+import { follow } from '../../lib/navigation'
 import CostChart from './CostChart'
 
 const count = new Intl.NumberFormat('en-US')
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
 
-export default function Dashboard() {
+export default function Usage() {
   const [report, setReport] = useState<CostReport | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -20,13 +22,19 @@ export default function Dashboard() {
 
   return (
     <main className="mx-auto max-w-[800px] px-4 py-6 md:px-8 md:py-10">
-      <h1 className="title">Costs</h1>
+      <a href="/settings" onClick={follow} className="-ml-1.5 inline-flex min-h-9 items-center text-[15px] text-tint">
+        <span className="rotate-180">
+          <Icon name="chevron" />
+        </span>
+        Settings
+      </a>
+      <h1 className="title mt-1">Usage</h1>
       {failed ? (
         <div
           role="alert"
           className="notice mt-6"
         >
-          <p>Xinra could not load the costs. Check that its database is running.</p>
+          <p>Xinra could not load your usage. Check that its database is running.</p>
           <button type="button" onClick={load} className="button">
             Try again
           </button>
@@ -36,7 +44,7 @@ export default function Dashboard() {
           Loading
         </p>
       ) : report.days.length === 0 ? (
-        <p className="mt-1.5 text-sm text-soft">No costs yet. They appear here after your first question.</p>
+        <p className="mt-1.5 text-sm text-soft">No usage yet. It appears here after your first question.</p>
       ) : (
         <Report {...report} />
       )}

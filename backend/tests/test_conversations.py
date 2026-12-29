@@ -219,3 +219,57 @@ def test_reports_an_answer_that_was_not_saved(client, monkeypatch, db, caplog):
 
     assert (event, data["code"]) == ("error", "no_database")
     assert "Private" not in caplog.text
+
+
+def titles(client):
+    return [chat["title"] for chat in client.get(CONVERSATIONS).json()]
+
+
+def test_names_a_chat_by_its_subject_only_once(client, monkeypatch, db):
+    fake_model(monkeypatch, "NONE")
+    chat_id = send(client, "hi")
+    path = f"{CONVERSATIONS}/{chat_id}/title"
+    assert client.post(path).status_code == 204
+    assert titles(client) == ["hi"]  # a greeting is not a subject
+
+    send(client, "How do cats sleep?", chat_id)
+    fake_model(monkeypatch, '"Sleep of\ncats."')
+    client.post(path)
+    assert titles(client) == ["Sleep of cats"]
+
+    calls = fake_model(monkeypatch, "Other")
+    client.post(path)
+    assert (titles(client), calls) == (["Sleep of cats"], [])
+    assert client.post(f"{CONVERSATIONS}/{chat_id + 1}/title").status_code == 404
+
+
+def test_title_never_replaces_the_name_of_the_user(client, monkeypatch, db):
+    fake_model(monkeypatch, "ok")
+    chat_id = send(client, "hi")
+
+    async def rename_first(instructions, messages, **options):
+        await service.change(1, chat_id, {"title": "Mine"})
+        yield "Other"
+
+    use_model(monkeypatch, rename_first)
+    client.post(f"{CONVERSATIONS}/{chat_id}/title")
+    assert titles(client) == ["Mine"]
+
+
+def test_first_question_stays_as_title_without_a_model(client, db):
+    chat_id = send(client, "Hello")  # no key
+    assert client.post(f"{CONVERSATIONS}/{chat_id}/title").status_code == 204
+    assert titles(client) == ["Hello"]
+
+
+def test_edited_first_question_changes_the_title(client, monkeypatch, db):
+    fake_model(monkeypatch, "ok")
+    chat_id = send(client, "hi")
+
+    def edit(content):
+        client.post("/api/v1/chat", json={"content": content, "conversation_id": chat_id, "edit": True})
+        return titles(client)
+
+    assert edit("How do cats sleep?") == ["How do cats sleep?"]
+    client.patch(f"{CONVERSATIONS}/{chat_id}", json={"title": "Mine"})
+    assert edit("And dogs?") == ["Mine"]

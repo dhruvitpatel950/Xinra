@@ -104,6 +104,7 @@ def test_cannot_use_a_document_of_another_user(client, db):
     url = f"{DOCUMENTS}/{document_id}"
     assert client.delete(url).status_code == 404
     assert client.get(f"{url}/file").status_code == 404
+    assert client.get(f"{url}/cover").status_code == 404
     assert client.patch(url, json={"title": "Mine"}).status_code == 404
     assert client.put(f"{url}/file", files={"file": ("a.pdf", PDF + b"2")}).status_code == 404
     assert stored() == [PDF]

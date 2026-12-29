@@ -32,10 +32,11 @@ type Props = {
   name: string
   onNewChat: () => void
   onStarted: (chatId: number) => void
+  onNamed: () => void
   onDeleted: () => void
 }
 
-export default function Book({ open, name, onNewChat, onStarted, onDeleted }: Props) {
+export default function Book({ open, name, onNewChat, onStarted, onNamed, onDeleted }: Props) {
   const { id, page, visit, chat } = open
   const { documents, error, run } = useDocuments()
   const [editing, setEditing] = useState(false)
@@ -76,8 +77,11 @@ export default function Book({ open, name, onNewChat, onStarted, onDeleted }: Pr
   }
 
   const back = (
-    <a href="/library" onClick={follow} className="text-[13px] text-soft underline-offset-4 hover:underline">
-      Library
+    <a href="/library" onClick={follow} className="-ml-1 inline-flex items-center text-sm text-tint underline-offset-4 hover:underline max-md:min-h-9">
+      <span className="rotate-180">
+        <Icon name="chevron" />
+      </span>
+      Books
     </a>
   )
   const notice = error && (
@@ -110,7 +114,7 @@ export default function Book({ open, name, onNewChat, onStarted, onDeleted }: Pr
         ) : (
           <div className="mt-0.5 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div className="min-w-0 flex-1 basis-60">
-              <h1 className="text-lg leading-6 font-semibold tracking-[-0.01em] wrap-anywhere">{book.title}</h1>
+              <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] wrap-anywhere">{book.title}</h1>
               <p className="mt-0.5 text-[13px] leading-5 wrap-anywhere text-muted tabular-nums">
                 {[
                   book.author,
@@ -145,7 +149,7 @@ export default function Book({ open, name, onNewChat, onStarted, onDeleted }: Pr
         {notice}
       </header>
 
-      <div role="group" aria-label="View" className="flex shrink-0 gap-1 border-b border-line px-3 py-1.5 lg:hidden">
+      <div role="group" aria-label="View" className="segmented m-2 shrink-0 lg:hidden">
         <Tab name="Chat" pressed={!showPdf && side === 'chat'} onClick={() => openSide('chat')} />
         <Tab name="Summary" pressed={!showPdf && side === 'summary'} onClick={() => openSide('summary')} />
         <Tab name="Notes" pressed={!showPdf && side === 'notes'} onClick={() => openSide('notes')} />
@@ -161,10 +165,10 @@ export default function Book({ open, name, onNewChat, onStarted, onDeleted }: Pr
               <UploadButton disabled={uploading} onFile={upload} />
             </div>
           ) : (
-            // The browser shows the PDF. A new key is necessary, because it ignores a new page number.
+            // The browser shows the PDF: first the full cover, but a page to read in full width. A new key is necessary, because it ignores a new page number.
             <iframe
               key={`${id}-${visit}`}
-              src={`${fileUrl(id)}#page=${page ?? 1}&view=FitH&navpanes=0`}
+              src={`${fileUrl(id)}#page=${page ?? 1}&view=${page ? 'FitH' : 'Fit'}&navpanes=0`}
               title={`PDF of ${book.title}`}
               className="flex-1"
             />
@@ -173,7 +177,7 @@ export default function Book({ open, name, onNewChat, onStarted, onDeleted }: Pr
         <div
           className={`flex min-w-0 flex-col border-line max-lg:flex-1 lg:w-[380px] lg:border-l ${showPdf ? 'max-lg:hidden' : ''}`}
         >
-          <div role="group" aria-label="Side" className="flex shrink-0 gap-1 border-b border-line px-3 py-1.5 max-lg:hidden">
+          <div role="group" aria-label="Side" className="segmented m-2 shrink-0 max-lg:hidden">
             <Tab name="Chat" pressed={side === 'chat'} onClick={() => openSide('chat')} />
             <Tab name="Summary" pressed={side === 'summary'} onClick={() => openSide('summary')} />
             <Tab name="Notes" pressed={side === 'notes'} onClick={() => openSide('notes')} />
@@ -192,7 +196,7 @@ export default function Book({ open, name, onNewChat, onStarted, onDeleted }: Pr
                   </button>
                 )}
                 <div className="min-h-0 flex-1">
-                  <Chat key={chat.number} name={name} id={chat.id} book={book} onStarted={onStarted} />
+                  <Chat key={chat.number} name={name} id={chat.id} book={book} onStarted={onStarted} onNamed={onNamed} />
                 </div>
               </>
             ) : (
@@ -236,7 +240,7 @@ function Tab({ name, pressed, onClick }: { name: string; pressed: boolean; onCli
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className="h-8 flex-1 cursor-pointer rounded-lg text-[13px] text-soft transition-colors hover:bg-fill aria-pressed:bg-fill-strong aria-pressed:font-medium aria-pressed:text-ink max-md:h-10"
+      className="flex-1"
     >
       {name}
     </button>

@@ -42,7 +42,7 @@ Open **http://localhost:8000**, choose **Create an account**, and ask a question
 
 **To use OpenAI for chat:** set `CHAT_MODEL=gpt-6-luna` and `OPENAI_API_KEY` in `.env`.
 
-**Update from a version without search:** add `QDRANT_API_KEY` to `.env` before you start Xinra. Then open each book in the Library and choose **Try again**, because this sends its text to OpenAI.
+**Update from a version without search:** add `QDRANT_API_KEY` to `.env` before you start Xinra. Then open each book in **Books** and choose **Try again**, because this sends its text to OpenAI.
 
 To stop Xinra:
 
@@ -91,8 +91,11 @@ docker compose exec postgres psql -U athena -c "UPDATE users SET password_hash =
 
 ## Your books
 
-Open **Library** in the sidebar. Each book is in **Wishlist**, **Ongoing**, or **Read**, and you can change this at any time.
+Open **Books** in the sidebar. This is the workspace of the book agent. The text under the shelf says what this agent can and cannot do.
 
+Each book is in **Wishlist**, **Ongoing**, or **Read**, and you can change this at any time.
+
+- **The cover** is the first page of the PDF. Xinra draws it on your machine when you open the shelf for the first time.
 - **Add to wishlist** saves a book with only a title and an author. You can add its PDF later.
 - **Upload PDF** adds a book with its PDF. It starts in Wishlist, and its title comes from the file name.
 - **Open a book** to read it, to go to a chapter, or to ask about it. This chat searches only that book.
@@ -108,6 +111,7 @@ Xinra then reads the PDF on your machine, lists its chapters, and sends its text
 
 When a PDF is ready, ask about it in the chat, for example "What does my statistics book say about sampling bias?" Xinra searches your PDFs and shows the document and pages under the answer. Click a source to open its page. A page number is the position in the PDF, so it can differ from the printed number.
 
+- After an answer, Xinra names the chat by its subject. This is one more small request to the provider of your chat model. You can rename a chat, and Xinra keeps your name.
 - Name the book, or write "my books", so that Xinra knows it must search.
 - Xinra checks that each source is a passage that it really found. It cannot check that the passage supports the sentence, so open the page for important facts.
 - Xinra sees a few passages in the chat, not the full book. For a summary, use the **Summary** tab on the page of the book.
@@ -132,7 +136,7 @@ claude mcp add --transport http xinra http://localhost:8000/mcp --header "Author
 
 ## See the cost
 
-Open **Costs** in the sidebar, or go to **http://localhost:8000/dashboard**. It shows two amounts, in total and for each day:
+Click your name in the sidebar, then **Usage**, or go to **http://localhost:8000/usage**. It shows two amounts, in total and for each day:
 
 - **You paid:** the cost with the provider's caching prices.
 - **Full price:** the cost if caching did not exist.
@@ -237,3 +241,5 @@ After the first release: a complete workspace for your books, then a researcher.
 - [Embeddings notes](docs/notes/embeddings.md): how to compare texts by meaning, for learning
 - [Qdrant notes](docs/notes/qdrant.md): how to save and search vectors, for learning
 - [MCP notes](docs/notes/mcp.md): how to give tools to an AI model, for learning
+- [FastAPI and MCP notes](docs/notes/fastapi-mcp.md): how to add an MCP server to a FastAPI app, for learning
+- [Pydantic AI notes](docs/notes/pydantic-ai.md): how to build an agent with tools, for learning

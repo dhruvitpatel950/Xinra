@@ -87,26 +87,33 @@ async def process_next() -> bool:
     return True
 
 
-async def _extract(path: str) -> dict:
+async def run_apart(module: str, path: str, seconds: float) -> bytes | None:
+    """Run a module on a PDF in its own process. Return None after a crash, or raise TimeoutError."""
     process = await asyncio.create_subprocess_exec(
-        sys.executable, "-m", "app.services.knowledge.extract", path,
+        sys.executable, "-m", f"app.services.knowledge.{module}", path,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
         env={},  # a PDF that takes over this process finds no keys here
     )
     try:
-        async with asyncio.timeout(TIME_LIMIT_SECONDS):
+        async with asyncio.timeout(seconds):
             output, _ = await process.communicate()
-    except TimeoutError:
-        return {"error": "This PDF took too long to read."}
     finally:
         if process.returncode is None:
             process.kill()
             await process.wait()
     if process.returncode != 0:
-        logger.warning("extraction crashed code=%d", process.returncode)
-        return {"error": UNREADABLE}
-    return json.loads(output)
+        logger.warning("%s crashed code=%d", module, process.returncode)
+        return None
+    return output
+
+
+async def _extract(path: str) -> dict:
+    try:
+        output = await run_apart("extract", path, TIME_LIMIT_SECONDS)
+    except TimeoutError:
+        return {"error": "This PDF took too long to read."}
+    return {"error": UNREADABLE} if output is None else json.loads(output)
 
 
 async def _save(document_id: int, result: dict) -> list[Chunk]:
