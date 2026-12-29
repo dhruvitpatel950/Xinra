@@ -253,11 +253,11 @@ def test_parts_keep_the_path_and_all_text():
 
 
 def test_path_shows_book_chapter_and_topic_once():
-    path = ingestion._path("my-good_book.pdf", "8. Deep Diving", ["DEEP DIVING", "8.6 Farmers"])
+    path = ingestion._path("my good book", "8. Deep Diving", ["DEEP DIVING", "8.6 Farmers"])
 
     assert path == "my good book > 8. Deep Diving > 8.6 Farmers"
-    assert ingestion._path("book.pdf", "", []) == "book"
-    assert len(ingestion._path("book.pdf", "x" * 9000, [])) == 500
+    assert ingestion._path("book", "", []) == "book"
+    assert len(ingestion._path("book", "x" * 9000, [])) == 500
 
 
 def test_long_paragraph_is_split_at_words():

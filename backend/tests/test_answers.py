@@ -1,25 +1,29 @@
 """Answers from documents. The search is real, and the model is a script."""
 
 import asyncio
+import itertools
 import json
 import logging
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import insert, select, update
 
-from app.adapters import openai_chat
-from app.adapters.database import Message, ModelCall
+from app.adapters.database import Document, Message, ModelCall, User
 from app.adapters.openai_chat import ModelError, TokenUsage
 from app.orchestrator import chat
 from app.orchestrator.chat import Evidence
+from fake_model import use_model
 from test_chat import events
 from test_documents import empty_library  # noqa: F401
-from test_ingestion import process
+from test_ingestion import make_pdf, process
 from test_search import BOOK
 
 
+CALL_IDS = itertools.count()
+
+
 def tool(name="search_documents", **arguments):
-    return {"type": "function_call", "call_id": "c1", "name": name, "arguments": json.dumps(arguments)}
+    return {"type": "function_call", "call_id": f"c{next(CALL_IDS)}", "name": name, "arguments": json.dumps(arguments)}
 
 
 def script(monkeypatch, *steps):
@@ -34,7 +38,7 @@ def script(monkeypatch, *steps):
                 raise part
             yield part
 
-    monkeypatch.setattr(openai_chat, "stream_reply", stream_reply)
+    use_model(monkeypatch, stream_reply)
     return requests
 
 
@@ -48,22 +52,22 @@ def outputs(requests):
 
 
 def test_answers_with_a_checked_source(client, db, monkeypatch):
-    process(client, BOOK)
+    book = process(client, BOOK)["id"]
     requests = script(
         monkeypatch,
-        [[{"type": "reasoning", "id": "r"}, tool(query="cats sleep", top_k=1)]],
+        [[{"type": "reasoning", "id": "r", "encrypted_content": "x"}, tool(query="cats sleep", top_k=1)]],
         ["Most of the day [S", "1]. Also wrong [S7]", "."],
     )
     (_, started), *others = ask(client)
 
-    source = {"document": "book.pdf", "section": "Cats", "page_start": 1, "page_end": 1}
+    source = {"document_id": book, "document": "book", "section": "Cats", "page_start": 1, "page_end": 1}
     assert others[0] == ("tool_started", {"name": "search_documents"})
-    assert others[2][0] == "source" and source.items() <= others[2][1].items()
+    assert others[2] == ("source", source)
     assert "".join(data["text"] for event, data in others if event == "token") == "Most of the day [S1]. Also wrong ."
     assert others[-1] == ("message_completed", {})
     assert [m.get("type") for m in requests[1][0]] == [None, "reasoning", "function_call", "function_call_output"]
     [output] = outputs(requests[:2])
-    assert output.startswith("[S1] book.pdf, chapter: Cats\nbook > Cats\nCats") and "page" not in output
+    assert output.startswith("[S1] book, chapter: Cats\nbook > Cats\nCats") and "page" not in output
 
     saved = client.get(f"/api/v1/conversations/{started['conversation_id']}").json()["messages"][1]
     assert saved["sources"] == [source]
@@ -109,7 +113,6 @@ def test_stops_after_three_searches_and_six_steps(client, db, monkeypatch):
     assert ask(client)[-1][0] == "message_completed"
 
     assert [options["tool_choice"] for _, options in requests] == ["auto"] * 5 + ["none"]
-    assert len({options["deadline"] for _, options in requests}) == 1
     assert ["last search" in output for output in outputs(requests)] == [False] * 3 + [True] * 2
     calls = db.scalars(select(ModelCall.model).where(ModelCall.input_tokens == 1000)).all()
     assert calls.count("text-embedding-3-small") == 3
@@ -118,8 +121,8 @@ def test_stops_after_three_searches_and_six_steps(client, db, monkeypatch):
 @pytest.mark.parametrize(
     "call, output",
     [
-        ({**tool(), "arguments": "{"}, "not valid JSON"),
-        ({**tool(), "arguments": "[]"}, "must be a JSON object"),
+        ({**tool(), "arguments": "{"}, "Invalid JSON"),
+        ({**tool(), "arguments": "[]"}, "should be an object"),
         (tool("delete_documents"), "delete_documents"),
         (tool(query=""), "query"),
         (tool("get_outline", document_id=5), "does not exist"),
@@ -143,6 +146,23 @@ def test_error_after_a_search_keeps_the_text_and_sources(client, db, monkeypatch
     assert (answer.content, answer.status, len(answer.sources)) == ("Wait.\n\nCats sleep [S1]", "incomplete", 1)
 
 
+def test_stops_at_the_time_limit(client, db, monkeypatch):
+    async def stream_reply(instructions, messages, **options):
+        yield "Par"
+        await asyncio.sleep(60)
+
+    use_model(monkeypatch, stream_reply)
+    monkeypatch.setattr(chat, "TIME_LIMIT_SECONDS", 0.5)
+    *_, token, (event, data) = ask(client)
+    assert (token, event, data["code"]) == (("token", {"text": "Par"}), "error", "timeout")
+
+
+def test_empty_answer_is_not_asked_again(client, db, monkeypatch):
+    requests = script(monkeypatch, [], ["Never"])
+    assert ask(client)[-1][0] == "message_completed"
+    assert len(requests) == 1
+
+
 def passage(number, size=10):
     return {"document": f"{number}.pdf", "section": None, "page_start": number, "page_end": number, "text": "x" * size}
 
@@ -163,3 +183,39 @@ def test_evidence_has_a_limit_and_no_duplicates():
     assert evidence.add([passage(n, 10_000) for n in range(1, 6)]).count("[S") == 3
     assert evidence.add([passage(2, 10_000)]).startswith("[S2] ")
     assert "no space" in evidence.add([passage(9, 10_000)])
+
+
+def test_chat_of_one_book_never_uses_another_book(client, db, monkeypatch):
+    book = process(client, BOOK)["id"]
+    other = process(client, make_pdf([[(10, "Cats sleep on the moon.")]]))["id"]
+    client.patch(f"/api/v1/documents/{book}", json={"title": "Pets {name}", "author": "Asha"})
+    steps = [[tool(query="cats sleep", document_id=other), tool("get_outline", document_id=other), tool("list_documents")]]
+    requests = script(monkeypatch, steps, ["Cats [S1]"], steps, ["Again [S1]"], ["Never"])
+
+    body = {"content": "Cats?", "document_id": book}
+    chat_id = events(client.post("/api/v1/chat", json=body))[0][1]["conversation_id"]
+    # The chat keeps its book, also when a request names another one.
+    client.post("/api/v1/chat", json={"content": "More?", "conversation_id": chat_id, "document_id": other})
+
+    for messages, _ in (requests[1], requests[3]):
+        search, outline, books = [m["output"] for m in messages if m.get("type") == "function_call_output"]
+        assert "Cats" in search and "moon" not in search
+        assert "Servers" in outline and "Unknown tool" in books
+    for _, options in (requests[0], requests[2]):
+        assert options["tool_choice"] == {"type": "function", "name": "search_documents"}
+        assert [tool["name"] for tool in options["tools"]] == ["get_outline", "search_documents"]
+        assert not any("document_id" in tool["parameters"]["properties"] for tool in options["tools"])
+    assert client.get("/api/v1/conversations").json() == [{"id": chat_id, "title": "Cats?", "document_id": book}]
+
+    client.delete(f"/api/v1/documents/{book}")
+    assert client.get("/api/v1/conversations").json() == []
+
+
+def test_cannot_chat_with_a_book_of_another_user(client, db, monkeypatch):
+    book = process(client, BOOK)["id"]
+    owner = db.scalar(insert(User).values(display_name="Other").returning(User.id))
+    db.execute(update(Document).values(user_id=owner))
+    requests = script(monkeypatch, ["Never"])
+    [(event, data)] = events(client.post("/api/v1/chat", json={"content": "Hi", "document_id": book}))
+    assert (event, data["code"], requests) == ("error", "not_found", [])
+    assert client.get("/api/v1/conversations").json() == []

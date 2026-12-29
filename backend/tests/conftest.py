@@ -55,7 +55,7 @@ def test_database():
 def db(test_database):
     """Return a connection to the empty test database."""
     with test_database.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
-        connection.execute(text("TRUNCATE model_calls, login_sessions, conversations, messages, documents, sections, chunks"))
+        connection.execute(text("TRUNCATE model_calls, login_sessions, conversations, messages, documents, sections, chunks, notes"))
         connection.execute(text("DELETE FROM users WHERE id <> 1"))
         connection.execute(text("UPDATE users SET display_name = 'Owner', email = NULL, password_hash = NULL"))
         yield connection

@@ -6,6 +6,55 @@ What was built, why, what failed, and what is still unverified. Git shows the co
 
 ---
 
+## 2026-12-29: Summary for each book (Phase 7.4)
+
+- **Built:** a Summary tab with a compact summary of the book and a few lines for each chapter. Each chapter links to its page.
+- **Decided:** only the user can start it, because it sends the full text of the book to the AI provider. The tab names the provider and the approximate price first.
+- **Decided:** Athena saves each chapter when it is ready. After an error or a restart, it continues with the missing ones, so nothing is paid twice.
+- **Decided:** the summary of the book uses the chapter summaries, not the full text again. Pages without content, such as a list of contents, get no summary.
+- **Failed, then prevented:** the cost wrapper of the chat did not count requests without streaming. Now it counts both kinds.
+- **Tested:** all backend and frontend tests, the database upgrade and downgrade, and Chrome with a fake model: price, progress, an error in the middle, continue, refresh, and phone size.
+- **Verified after the restart:** one real book with GLM. 17 requests took 19 seconds and cost $0.008. The facts that were checked are in the book.
+- **Changed after the first real summary:** a chapter summary now has at most 60 words: the main idea, two or three examples, and how to use it.
+- **Verified with GLM:** the shorter chapter summaries have 64 to 96 words, a little over the limit of 60, and three clear parts. Creating them again cost $0.008.
+- **Not verified:** the 10 summary questions, and other books.
+- **Added later:** a **Create again** button. It asks first, then deletes the old summary and creates a new one.
+- **Known limits:** the sentences of a summary have no source of their own. If **Create again** stops in the middle, the old summary is already gone.
+
+## 2026-12-29: Pydantic AI runs the chat (Phase 7)
+
+- **Built:** a Pydantic AI agent replaces the hand-written loop between the model and the tools. The limits, the citation checks, the costs, and the events for the web page stay the same.
+- **Decided:** Athena still gives the tools to the agent itself. So the model can never choose the user, or the book in a book chat.
+- **Decided:** the fake model of the tests now works at the HTTP level. The tests run the real Pydantic AI and OpenAI code.
+- **Failed, then fixed:** Pydantic AI did not send GLM's encrypted reasoning back with the tool results, because it does not know that Together AI supports it.
+- **Failed, then fixed:** tool arguments that are a JSON list stopped the answer. Now the model gets an error and can try again.
+- **Learned:** in a terminal, Pydantic AI shows a banner and asks the internet for new versions. Athena turns this off.
+- **Changed:** if the model refuses to answer, its reason is now shown as an error, not as an answer.
+- **Tested:** the requests of the old and the new code compared for both providers, all backend and frontend tests, the Docker image, and Chrome with a fake model.
+- **Verified after the restart:** one real plain answer from GLM, with its cost saved.
+- **Verified later:** one real book chat with GLM. It searched once, cited four passages, and cost $0.001.
+- **Not verified:** any real OpenAI answer.
+- **Known limit:** the image is about 60 MB larger.
+
+## 2026-12-29: Notes for each book (Phase 7.3)
+
+- **Built:** a Notes tab beside the PDF. You can write, edit, and delete notes, with an optional page number that opens the page. Notes are in the order of the pages.
+- **Decided:** a book without a PDF can have notes too, for paper books.
+- **Decided:** Athena does not search notes, and they never go to an AI provider.
+- **Tested:** all backend and frontend tests, the database upgrade and downgrade, two users, and Chrome, also at phone size.
+- **Known limit:** a note that is not saved is lost when you leave the book page.
+
+## 2026-12-29: Bookshelf and book page (Phase 7.2)
+
+- **Built:** each book is in Wishlist, Ongoing, or Read. A wishlist book needs no PDF. The page of a book has its PDF, its chapters, and a chat that searches only this book. A click on a source opens its page, also from the main chat.
+- **Decided:** a book is a row in `documents`, not a new table. One ID works for the shelf, the search, the sources, and the chat.
+- **Decided:** Athena sets the book in each tool call of a book chat, and always searches first. The model cannot choose another book.
+- **Decided:** the browser shows the PDF, so there is no new dependency.
+- **Decided:** deleting a book deletes its chats. Without the book, they would search all books.
+- **Tested:** all backend and frontend tests, the database upgrade and downgrade with old data, and Chrome with a fake model: shelf, upload, chat, sources, refresh, Back, delete, phone size, and dark mode.
+- **Not verified:** real answers in a book chat, and the PDF view in Firefox, Safari, and on real phones.
+- **Known limits:** a renamed book keeps its old title in the search text. Leaving a book page stops an answer that is still being written.
+
 ## 2026-12-29: Other AI apps can use Athena's tools (`/mcp`)
 
 - **Built:** `app.mcp()` of FastAPI 0.170.1 opens the three read-only tools at `/mcp`. The MCP server now uses FastMCP. The chat still calls it in memory.

@@ -1,20 +1,36 @@
-import { type MouseEvent, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from './components/Icon'
 import Mark from './components/Mark'
 import Chat from './features/chat/Chat'
 import Dashboard from './features/dashboard/Dashboard'
+import Book, { type OpenBook } from './features/library/Book'
 import Library from './features/library/Library'
 import Login from './features/login/Login'
 import { getUser, logOut, type User } from './lib/auth'
 import { type ChatError, type ConversationSummary, deleteConversation, listConversations } from './lib/chat'
+import { bookPath, follow, go, readBookPath } from './lib/navigation'
 
 type Screen = 'chat' | 'library' | 'dashboard'
 
 const titles = { chat: 'Athena', library: 'Library | Athena', dashboard: 'Costs | Athena' }
 const currentScreen = () =>
-  (location.pathname.match(/^\/(library|dashboard)\/?$/)?.[1] ?? 'chat') as Screen
+  (location.pathname.match(/^\/(library|dashboard)(\/|$)/)?.[1] ?? 'chat') as Screen
 const chatId = () => Number(location.pathname.match(/^\/chat\/(\d+)\/?$/)?.[1]) || null
 const chatPath = (id: number | null) => (id ? `/chat/${id}` : '/')
+
+/** Read the address. The page and the chat stay if the address of the same book does not name them. */
+function nextBook(open: OpenBook | null): OpenBook | null {
+  const place = readBookPath(location)
+  if (!place) return null
+  const same = open?.id === place.id ? open : null
+  const sameChat = same && (!place.chat || place.chat === same.chat.id)
+  return {
+    id: place.id,
+    page: place.page ?? same?.page ?? null,
+    visit: (open?.visit ?? 0) + (!same || place.page ? 1 : 0),
+    chat: sameChat ? same.chat : { number: (open?.chat.number ?? 0) + 1, id: place.chat },
+  }
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>()
@@ -46,6 +62,7 @@ function Workspace({ name }: User) {
   const [screen, setScreen] = useState(currentScreen)
   // A new number opens the chat again. The ID alone cannot do that: a new chat gets it later.
   const [chat, setChat] = useState(() => ({ number: 0, id: chatId() }))
+  const [book, setBook] = useState(() => nextBook(null))
   const [conversations, setConversations] = useState<ConversationSummary[]>([])
   const [listFailed, setListFailed] = useState(false)
   const chatList = useRef<HTMLElement>(null)
@@ -62,7 +79,9 @@ function Workspace({ name }: User) {
   useEffect(loadList, [])
 
   function update() {
+    chatList.current?.hidePopover() // open only on a phone
     setScreen(currentScreen())
+    setBook(nextBook)
     if (currentScreen() !== 'chat') return
     const id = chatId()
     setChat((chat) => (chat.id === id ? chat : { number: chat.number + 1, id }))
@@ -73,21 +92,19 @@ function Workspace({ name }: User) {
     return () => removeEventListener('popstate', update)
   }, [])
 
-  function open(path: string) {
-    if (location.pathname !== path) history.pushState(null, '', path)
-    update()
-    chatList.current?.hidePopover() // open only on a phone
-  }
-
   function newChat() {
     setChat((chat) => ({ number: chat.number + 1, id: null }))
-    open('/')
+    go('/')
   }
 
   function started(id: number) {
     if (currentScreen() === 'chat') history.replaceState(null, '', chatPath(id))
     setChat((chat) => ({ ...chat, id }))
     loadList()
+  }
+
+  function setBookChat(id: number | null) {
+    setBook((book) => book && { ...book, chat: { number: book.chat.number + (id ? 0 : 1), id } })
   }
 
   async function remove({ id, title }: ConversationSummary) {
@@ -101,17 +118,14 @@ function Workspace({ name }: User) {
     loadList()
     if (chatId() === id) history.replaceState(null, '', '/')
     setChat((chat) => (chat.id === id ? { number: chat.number + 1, id: null } : chat))
+    if (book?.chat.id === id) setBookChat(null)
   }
 
   function link(path: string, current: boolean) {
     return {
       href: path,
       'aria-current': current ? ('page' as const) : undefined,
-      onClick: (event: MouseEvent) => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey) return // open in a new tab or window
-        event.preventDefault()
-        open(path)
-      },
+      onClick: follow,
       className:
         'flex h-8 min-w-0 items-center gap-2 rounded-lg px-2 text-[13px] text-soft transition-colors hover:bg-fill aria-[current]:bg-fill-strong aria-[current]:font-medium aria-[current]:text-ink max-md:h-10 max-md:text-sm',
     }
@@ -194,7 +208,11 @@ function Workspace({ name }: User) {
               <ul className="flex flex-col gap-0.5">
                 {conversations.map((conversation) => (
                   <li key={conversation.id} className="group relative">
-                    <a {...link(chatPath(conversation.id), screen === 'chat' && conversation.id === chat.id)}>
+                    <a 
+                      {...(conversation.document_id
+                        ? link(bookPath(conversation.document_id, null, conversation.id), conversation.id === book?.chat.id)
+                        : link(chatPath(conversation.id), screen === 'chat' && conversation.id === chat.id))}
+                    >
                       <span className="truncate pr-6">{conversation.title}</span>
                     </a>
                     <button
@@ -222,12 +240,32 @@ function Workspace({ name }: User) {
 
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-sheet max-md:border-t max-md:border-line md:my-2 md:mr-2 md:rounded-xl md:border md:border-line md:shadow-sheet">
         {/* The chat stays in the page, so its messages and scroll position are not lost. */}
-        <div className={`absolute inset-0 ${screen === 'chat' ? '' : 'invisible'}`}>
+        <main className={`absolute inset-0 ${screen === 'chat' ? '' : 'invisible'}`}>
+          <h1 className="sr-only">Chat</h1>
           <Chat key={chat.number} name={name} id={chat.id} onStarted={started} />
-        </div>
+        </main>
         {screen !== 'chat' && (
           <div className="absolute inset-0 overflow-y-auto">
-            {screen === 'library' ? <Library /> : <Dashboard />}
+            {screen === 'dashboard' ? (
+              <Dashboard />
+            ) : book ? (
+              <Book
+                key={book.id}
+                open={book}
+                name={name}
+                onNewChat={() => setBookChat(null)}
+                onStarted={(id) => {
+                  setBookChat(id)
+                  loadList()
+                }}
+                onDeleted={() => {
+                  loadList()
+                  go('/library')
+                }}
+              />
+            ) : (
+              <Library />
+            )}
           </div>
         )}
       </div>

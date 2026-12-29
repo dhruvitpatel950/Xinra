@@ -74,6 +74,10 @@ class Conversation(SQLModel, table=True):
 
     id: int | None = _id()
     user_id: int = Field(foreign_key="users.id", index=True, sa_type=BigInteger)
+    # Only for the chat of one book. The chat is deleted with its book, so it can never use another one.
+    document_id: int | None = Field(
+        default=None, foreign_key="documents.id", ondelete="CASCADE", index=True, sa_type=BigInteger
+    )
     title: str = Field(sa_type=Text)
     created_at: datetime | None = _now()
     updated_at: datetime | None = _now()
@@ -99,25 +103,32 @@ class Message(SQLModel, table=True):
 
 
 class Document(SQLModel, table=True):
-    """One uploaded PDF. The file itself is in RustFS."""
+    """One book on the shelf. Its PDF is in RustFS, but a book can also have none yet."""
 
     __tablename__ = "documents"
     __table_args__ = (UniqueConstraint("user_id", "checksum"),)
 
     id: int | None = _id()
     user_id: int = Field(foreign_key="users.id", sa_type=BigInteger)
-    original_filename: str = Field(sa_type=Text)  # only to show, never a path
-    storage_key: str = Field(sa_type=Text)
-    checksum: str = Field(sa_type=Text)  # SHA-256
-    file_size: int  # bytes
+    title: str = Field(sa_type=Text)
+    author: str = Field(default="", sa_type=Text, sa_column_kwargs={"server_default": ""})
+    reading_status: str = Field(  # wishlist, ongoing, or read
+        default="wishlist", sa_type=Text, sa_column_kwargs={"server_default": "wishlist"}
+    )
+    # These four are empty only for a book without a PDF.
+    original_filename: str | None = Field(default=None, sa_type=Text)  # never a path
+    storage_key: str | None = Field(default=None, sa_type=Text)
+    checksum: str | None = Field(default=None, sa_type=Text)  # SHA-256
+    file_size: int | None = None  # bytes
     created_at: datetime | None = _now()
-    status: str = Field(  # uploaded, processing, ready, or failed
+    status: str = Field(  # no_file, uploaded, processing, ready, or failed
         default="uploaded", sa_type=Text, sa_column_kwargs={"server_default": "uploaded"}
     )
     attempt_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     error_message: str | None = Field(default=None, sa_type=Text)
     page_count: int | None = None
     structure_source: str | None = Field(default=None, sa_type=Text)  # outline or headings
+    summary: str | None = Field(default=None, sa_type=Text)  # empty until the user asks for it
 
     sections: list["Section"] = Relationship(
         sa_relationship_kwargs={
@@ -140,6 +151,8 @@ class Section(SQLModel, table=True):
     title: str = Field(sa_type=Text)
     page_start: int
     page_end: int
+    # None: not created yet. "": the pages have no content to summarize, such as a list of contents.
+    summary: str | None = Field(default=None, sa_type=Text)
 
 
 class Chunk(SQLModel, table=True):
@@ -160,6 +173,20 @@ class Chunk(SQLModel, table=True):
 
     document: Document = Relationship(sa_relationship_kwargs={"lazy": "selectin"})
     section: Section | None = Relationship(sa_relationship_kwargs={"lazy": "selectin"})
+
+
+class Note(SQLModel, table=True):
+    """A note that the user wrote about a book. It belongs to the owner of the book."""
+
+    __tablename__ = "notes"
+
+    id: int | None = _id()
+    document_id: int = Field(
+        foreign_key="documents.id", ondelete="CASCADE", index=True, sa_type=BigInteger
+    )
+    page: int | None = None
+    text: str = Field(sa_type=Text)
+    created_at: datetime | None = _now()
 
 
 # shortcut: a new connection for each use, add a pool when many people use Athena at the same time

@@ -1,18 +1,36 @@
-import asyncio
 import logging
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 import openai
+import pydantic_ai
 from openai import AsyncOpenAI
+from pydantic_ai.exceptions import ModelAPIError
+from pydantic_ai.models import StreamedResponse
+from pydantic_ai.models.openai import OpenAIResponsesModel, OpenAIResponsesModelSettings
+from pydantic_ai.profiles.openai import OpenAIModelProfile
+from pydantic_ai.providers.openai import OpenAIProvider
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-TIME_LIMIT_SECONDS = 120
-# Reasoning tokens count too, so this is larger than the longest visible answer.
-MAX_OUTPUT_TOKENS = 8000
+# The start banner of Pydantic AI also asks the internet for new versions.
+pydantic_ai.BANNER_ENABLED = False
+
+SETTINGS = OpenAIResponsesModelSettings(
+    openai_reasoning_effort="low",
+    openai_reasoning_context="auto",
+    # Reasoning tokens count too, so this is larger than the longest visible answer.
+    max_tokens=8000,
+    # Standard prices. The default, "auto", can use a more expensive tier.
+    openai_service_tier="default",
+    openai_store=False,
+)
+# The provider saves nothing, so its reasoning must come back with the tool results.
+# Pydantic AI does not know that Together AI supports this too.
+PROFILE = OpenAIModelProfile(openai_supports_encrypted_reasoning_content=True)
 
 # The provider rejects these requests before the model runs, so they cost nothing.
 NOT_CHARGED = {"no_key", "invalid_key", "no_credit", "rate_limit", "rejected"}
@@ -71,93 +89,63 @@ def _explain(error: openai.APIError, provider: str, key_name: str) -> ModelError
     return ModelError("unavailable", f"{provider} is not available. Try again.", True)
 
 
-async def stream_reply(
-    instructions: str,
-    messages: list[dict],
-    client: AsyncOpenAI | None = None,
-    *,
-    tools: list[dict] = [],
-    tool_choice: str | dict = "auto",
-    deadline: float | None = None,
-) -> AsyncIterator[str | TokenUsage | list[dict]]:
-    """Yield the answer in small pieces, then its token usage.
+class ChatModel(OpenAIResponsesModel):
+    """The chat model for Pydantic AI. Raise ModelError if a response is not complete."""
 
-    If the model wants to use tools, the last piece is a list. Send it back with the results.
-    Raise ModelError if the answer cannot be completed.
-    """
+    @asynccontextmanager
+    async def request_stream(self, *args, **kwargs) -> AsyncIterator[StreamedResponse]:
+        provider, key_name = provider_of(self.model_name)
+        try:
+            async with super().request_stream(*args, **kwargs) as response:
+                yield response
+        except ModelAPIError as error:
+            cause = error.__cause__
+            # Do not log the error text, because it can contain the message or part of the key.
+            logger.warning(
+                "chat failed error=%s code=%s request_id=%s",
+                type(cause or error).__name__,
+                getattr(cause, "code", None),
+                getattr(cause, "request_id", None),
+            )
+            if isinstance(cause, openai.APIError):
+                raise _explain(cause, provider, key_name) from None
+            raise ModelError("unavailable", f"{provider} could not answer. Try again.", True) from None
+
+        usage = response.usage
+        logger.info(
+            "chat model=%s input_tokens=%d output_tokens=%d",
+            response.model_name,
+            usage.input_tokens,
+            usage.output_tokens,
+        )
+        details = response.provider_details or {}
+        if refusal := details.get("refusal"):
+            raise ModelError("refused", refusal, False)
+        if details.get("finish_reason") == "failed":
+            raise ModelError("unavailable", f"{provider} could not answer. Try again.", True)
+        if details.get("finish_reason") != "completed":
+            raise ModelError("incomplete", "The answer stopped before the end.", True)
+
+
+def provider_of(model: str) -> tuple[str, str]:
+    if on_together(model):
+        return "Together AI", "TOGETHER_API_KEY"
+    return "OpenAI", "OPENAI_API_KEY"
+
+
+@asynccontextmanager
+async def open_model() -> AsyncIterator[ChatModel]:
+    """Connect to the provider of the chat model."""
     model = settings.chat_model
     if on_together(model):
-        provider, key_name = "Together AI", "TOGETHER_API_KEY"
         secret, base_url = settings.together_api_key, settings.together_base_url
     else:
-        provider, key_name = "OpenAI", "OPENAI_API_KEY"
         secret, base_url = settings.openai_api_key, None
     api_key = secret.get_secret_value()
-    if not client and not api_key:
+    if not api_key:
+        key_name = provider_of(model)[1]
         raise ModelError("no_key", f"No API key is set. Add {key_name} to .env.", False)
-
-    deadline = deadline or asyncio.get_running_loop().time() + TIME_LIMIT_SECONDS
-    items = []
-    try:
-        async with client or AsyncOpenAI(api_key=api_key, base_url=base_url) as client:
-            async with asyncio.timeout_at(deadline):
-                stream = await client.responses.create(
-                    model=model,
-                    instructions=instructions,
-                    input=messages,
-                    reasoning={"effort": "low"},
-                    max_output_tokens=MAX_OUTPUT_TOKENS,
-                    # Standard prices. The default, "auto", can use a more expensive tier.
-                    service_tier="default",
-                    store=False,
-                    tools=tools,
-                    tool_choice=tool_choice,
-                    # The provider saves nothing, so its reasoning must come back with the tool results.
-                    include=["reasoning.encrypted_content"],
-                    stream=True,
-                )
-            async with stream:
-                while True:
-                    async with asyncio.timeout_at(deadline):
-                        event = await anext(stream, None)
-                    if event is None:
-                        raise ModelError("interrupted", "The answer was interrupted.", True)
-                    if event.type in ("response.output_text.delta", "response.refusal.delta"):
-                        yield event.delta
-                    elif event.type == "response.output_item.done":
-                        items.append(event.item.model_dump(exclude_none=True))
-                    elif event.type in ("response.completed", "response.incomplete"):
-                        if usage := event.response.usage:
-                            logger.info(
-                                "chat model=%s input_tokens=%d output_tokens=%d",
-                                event.response.model,
-                                usage.input_tokens,
-                                usage.output_tokens,
-                            )
-                            details = usage.input_tokens_details
-                            yield TokenUsage(
-                                input_tokens=usage.input_tokens,
-                                cached_tokens=details.cached_tokens,
-                                cache_write_tokens=details.cache_write_tokens,
-                                output_tokens=usage.output_tokens,
-                            )
-                        if event.type == "response.completed":
-                            if any(item["type"] == "function_call" for item in items):
-                                yield items
-                            return
-                        raise ModelError("incomplete", "The answer stopped before the end.", True)
-                    elif event.type in ("response.failed", "error"):
-                        raise ModelError(
-                            "unavailable", f"{provider} could not answer. Try again.", True
-                        )
-    except TimeoutError:
-        raise ModelError("timeout", "The answer took too long. Try again.", True) from None
-    except openai.APIError as error:
-        # Do not log the error text, because it can contain the message or part of the key.
-        logger.warning(
-            "chat failed error=%s code=%s request_id=%s",
-            type(error).__name__,
-            error.code,
-            getattr(error, "request_id", None),
+    async with AsyncOpenAI(api_key=api_key, base_url=base_url) as client:
+        yield ChatModel(
+            model, provider=OpenAIProvider(openai_client=client), profile=PROFILE, settings=SETTINGS
         )
-        raise _explain(error, provider, key_name) from None

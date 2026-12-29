@@ -54,7 +54,7 @@ def test_finds_a_passage_in_a_chapter(book):
     [passage] = call("search_documents", query="cats", document_id=book, section_id=outline[1]["id"])
     assert "select_related" in passage.pop("text")
     assert passage == {
-        "document_id": book, "document": "book.pdf", "section": "Tables", "page_start": 2, "page_end": 2,
+        "document_id": book, "document": "book", "section": "Tables", "page_start": 2, "page_end": 2,
     }
 
 

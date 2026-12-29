@@ -12,9 +12,11 @@ router = APIRouter(prefix="/api/v1/conversations")
 class ConversationSummary(BaseModel):
     id: int
     title: str
+    document_id: int | None  # only for the chat of one book
 
 
 class Source(BaseModel):
+    document_id: int
     document: str
     section: str | None
     page_start: int

@@ -12,9 +12,10 @@ type Props = {
   name: string
   id: number | null // empty until Athena saves the first message
   onStarted: (id: number) => void
+  book?: { id: number; title: string } // search only this book
 }
 
-export default function Chat({ name, id, onStarted }: Props) {
+export default function Chat({ name, id, onStarted, book }: Props) {
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(id !== null)
   const [draft, setDraft] = useState('')
@@ -59,7 +60,7 @@ export default function Chat({ name, id, onStarted }: Props) {
     setMessages(history)
     try {
       await streamChat(
-        { conversation_id: id, content },
+        { conversation_id: id, content, document_id: book?.id },
         {
           started: (startedId) => {
             questionSaved.current = true
@@ -108,14 +109,15 @@ export default function Chat({ name, id, onStarted }: Props) {
   const waiting = request && (searching || messages.at(-1)?.role === 'user')
 
   return (
-    <main className={`flex h-full flex-col ${empty ? 'justify-center' : ''}`}>
-      <h1 className="sr-only">Chat</h1>
+    <div className={`flex h-full flex-col ${empty ? 'justify-center' : ''}`}>
       {empty ? (
         <div className={`${column} pb-6`}>
           <Mark className="-ml-0.5 size-10" />
-          <h2 className="title mt-5 wrap-break-word">How can I help, {name}?</h2>
+          <h2 className="title mt-5 wrap-break-word">{book ? 'Ask about this book' : `How can I help, ${name}?`}</h2>
           <p className="mt-2 text-[15px] leading-6 text-soft">
-            Ask about the PDFs in your library, or anything else. Athena cannot search the web yet.
+            {book
+              ? 'Athena searches only this book. Click a source to open its page.'
+              : 'Ask about the PDFs in your library, or anything else. Athena cannot search the web yet.'}
           </p>
         </div>
       ) : (
@@ -142,14 +144,14 @@ export default function Chat({ name, id, onStarted }: Props) {
               ) : (
                 <section key={index}>
                   <h2 className="sr-only">Athena</h2>
-                  <Answer content={message.content} sources={message.sources} />
+                  <Answer content={message.content} sources={message.sources} oneBook={!!book} />
                 </section>
               ),
             )}
 
             {waiting && (
               <p className="animate-pulse text-[15px] leading-6 text-muted motion-reduce:animate-none">
-                {searching ? 'Searching your documents' : 'Thinking'}
+                {searching ? book ? 'Searching this book' : 'Searching your documents' : 'Thinking'}
               </p>
             )}
 
@@ -183,7 +185,7 @@ export default function Chat({ name, id, onStarted }: Props) {
             onKeyDown={sendOnEnter}
             aria-label="Message to Athena"
             placeholder="Write a message"
-            autoFocus
+            autoFocus={!book}
             rows={1}
             maxLength={50000}
             className="field-sizing-content max-h-48 min-h-8 flex-1 resize-none bg-transparent px-3 py-1 text-[15px] leading-6 max-md:py-2 max-md:text-base outline-none placeholder:text-muted"
@@ -202,6 +204,6 @@ export default function Chat({ name, id, onStarted }: Props) {
           Your messages, and the passages Athena finds for them, go to an online AI provider. Athena can make mistakes.
         </p>
       </form>
-    </main>
+    </div>
   )
 }

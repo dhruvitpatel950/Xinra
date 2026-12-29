@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from typing import BinaryIO
 
 import boto3
@@ -41,6 +42,15 @@ def load(key: str, target: BinaryIO) -> bool:
         raise
     target.flush()
     return True
+
+
+def read(key: str) -> tuple[Iterator[bytes], int] | None:
+    """Return the content of a stored file in pieces, and its size. Return None if it does not exist."""
+    try:
+        found = client.get_object(Bucket=BUCKET, Key=key)
+    except (client.exceptions.NoSuchKey, client.exceptions.NoSuchBucket):
+        return None
+    return found["Body"].iter_chunks(1024 * 1024), found["ContentLength"]
 
 
 def delete(key: str) -> None:

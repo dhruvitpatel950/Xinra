@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fileSize, uploadDocument } from './documents.ts'
+import { addFile, fileSize, uploadDocument } from './documents.ts'
 
 const answer = (status: number, body: unknown) => {
   globalThis.fetch = async () => Response.json(body, { status })
@@ -11,6 +11,12 @@ test('tells a new file from a file that is already there', async () => {
   assert.equal(await uploadDocument(new File(['%PDF-'], 'a.pdf')), true)
   answer(200, {})
   assert.equal(await uploadDocument(new File(['%PDF-'], 'a.pdf')), false)
+})
+
+test('says which book already has the PDF', async () => {
+  answer(200, { id: 2, title: 'Dune' })
+  await addFile(2, new File(['%PDF-'], 'a.pdf'))
+  await assert.rejects(addFile(3, new File(['%PDF-'], 'a.pdf')), /as "Dune"/)
 })
 
 test('shows the reason from the server', async () => {

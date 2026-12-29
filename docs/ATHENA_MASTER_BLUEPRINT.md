@@ -9,7 +9,7 @@
 | | |
 |---|---|
 | **What this is** | The single reference for Athena's purpose, philosophy, identity, architecture, and build plan |
-| **Version** | 3.5, 29 December 2026 |
+| **Version** | 3.9, 29 December 2026 |
 | **Combines** | `ATHENA_VISION.md`, `ATHENA_BLUEPRINT.md`, `ATHENA_CLAUDE_CODE_HANDOFF.md`, the brand identity pack, and the direction files in [`ideas/`](ideas/) |
 | **Stage** | Phases 0 to 5 are built. The chat answers from your PDFs, with checked sources and pages |
 | **First target** | Web app on a local Ubuntu machine, run with Docker Compose |
@@ -356,9 +356,9 @@ For an ordinary question such as "Explain recursion", the model answers in step 
 
 ### Orchestrator
 
-**Built in Phase 5:** one loop in `orchestrator/chat.py`. It calls the model, runs the tools that the model selects, checks the citations, and saves the answer. There is no agent registry and no separate RAG agent yet, because one agent does not need them. The user names a book in the question, so there is no document selection either.
+**Built in Phase 5, with Pydantic AI since Phase 7:** one agent in `orchestrator/chat.py`. Pydantic AI calls the model and runs the tools that the model selects. Athena's own code sets the limits, checks the citations, counts the costs, and saves the answer. There is no agent registry and no separate RAG agent yet, because one agent does not need them. The user names a book in the question, so there is no document selection either.
 
-The complete design is a small Python layer, with no agent framework at first:
+The complete design is a small Python layer around Pydantic AI:
 
 - An agent registry containing each agent's name, purpose, allowed tools, and limits. With one agent, it is a dictionary with one entry.
 - Routing between direct chat and a specialist.
@@ -373,7 +373,7 @@ The orchestrator coordinates work. It must not collect the business logic of eve
 
 The model writes the query from the conversation, so a follow-up such as "What about its speed?" becomes a complete search query.
 
-**LangGraph** enters when a real workflow needs saved state, branching, or a pause for approval that is painful to maintain in plain Python. The same rule applies to any other agent framework.
+**LangGraph** enters when a real workflow needs saved state, branching, or a pause for approval that is painful to maintain in plain Python. The same rule applies to any agent framework other than Pydantic AI.
 
 ### Two ways to reach an agent (Agreed, from Phase 7)
 
@@ -592,15 +592,18 @@ users
 |---|---|
 | `users` | `id`, `display_name` (the username), `email`, `password_hash`, `created_at` |
 | `login_sessions` | `token_hash`, `user_id`, `expires_at` |
-| `conversations` | `id`, `user_id`, `title`, `created_at`, `updated_at` |
-| `messages` | `id`, `conversation_id`, `role`, `content`, `status`, `document_scope`, `sources`, `model_metadata`, `created_at` |
+| `conversations` | `id`, `user_id`, `document_id`, `title`, `created_at`, `updated_at` |
+| `messages` | `id`, `conversation_id`, `role`, `content`, `status`, `sources`, `model_metadata`, `created_at` |
 | `knowledge_bases` | `id`, `user_id`, `name`, `description`, `created_at`, `updated_at` |
-| `documents` | `id`, `user_id`, `knowledge_base_id`, `original_filename`, `storage_key`, `checksum`, `file_size`, `page_count`, `status`, `attempt_count`, `error_message`, `created_at`, `updated_at` |
+| `documents` | `id`, `user_id`, `knowledge_base_id`, `title`, `author`, `reading_status`, `original_filename`, `storage_key`, `checksum`, `file_size`, `page_count`, `status`, `attempt_count`, `error_message`, `created_at`, `updated_at` |
 | `chunks` | `id`, `document_id`, `section_id`, `chunk_index`, `page_start`, `page_end`, `text` |
 | `sections` | `id`, `document_id`, `title`, `page_start`, `page_end` |
+| `notes` | `id`, `document_id`, `page`, `text`, `created_at` |
 | `model_calls` | `id`, `created_at`, `model`, `input_tokens`, `cached_tokens`, `cache_write_tokens`, `output_tokens`, `paid_usd`, `full_price_usd` |
 
-**Messages now:** all fields except `document_scope` and `model_metadata`, which are added when a phase needs them. `sources` has the document, chapter, and pages of each cited passage, but not its text. The status is `complete` or `incomplete`. Athena saves the question and an empty, incomplete answer before it calls the model.
+**Messages now:** all fields except `model_metadata`, which is added when a phase needs it. `sources` has the document, chapter, and pages of each cited passage, but not its text. The status is `complete` or `incomplete`. Athena saves the question and an empty, incomplete answer before it calls the model.
+
+**One row in `documents` is one book.** `reading_status` is `wishlist`, `ongoing`, or `read`. A book without a PDF has the status `no_file` and no file fields. `conversations.document_id` is set only for the chat of one book. Athena then sets this book in each tool call, so the model cannot search another one. The chat is deleted with its book.
 
 **Documents now:** all fields except `knowledge_base_id` and `updated_at`, plus `structure_source`. Nothing uses `knowledge_bases` yet. The statuses are `uploaded`, `processing`, `ready`, and `failed`. `ready` means that search can find the text.
 
@@ -640,11 +643,17 @@ Every step can be repeated safely, and unfinished deletions resume at startup. T
 | `GET` | `/api/v1/documents` | List documents |
 | `GET` | `/api/v1/documents/{id}` | Details and status (when needed. The list has them now) |
 | `DELETE` | `/api/v1/documents/{id}` | Delete a document and its index data |
+| `POST` | `/api/v1/documents/wishlist` | Add a book without a PDF |
+| `PATCH` | `/api/v1/documents/{id}` | Change the title, the author, or the reading status |
+| `PUT` | `/api/v1/documents/{id}/file` | Add the PDF of a book that has none |
+| `GET` | `/api/v1/documents/{id}/file` | The PDF, for the viewer of the browser |
+| `GET`, `POST` | `/api/v1/documents/{id}/notes` | List your notes for a book, or add one |
+| `PUT`, `DELETE` | `/api/v1/documents/{id}/notes/{note_id}` | Change or delete a note |
 | `POST` | `/api/v1/documents/{id}/retry` | Process a failed document again and reset `attempt_count` |
 | `GET` | `/api/v1/costs` | AI model cost in total and for each day |
 | `GET` | `/api/v1/settings` | Model in use, whether keys are configured, and what leaves the machine |
 
-A chat retry uses the saved message and its saved `document_scope`. It does not save the user message twice. It replaces the incomplete answer.
+A chat retry uses the saved message, and the book of its conversation. It does not save the user message twice. It replaces the incomplete answer.
 
 **Stream events:** `message_started`, `tool_started`, `source`, `token`, `message_completed`, `error`. A `source` comes before the text that cites it.
 
@@ -652,7 +661,8 @@ A chat retry uses the saved message and its saved `document_scope`. It does not 
 
 ```json
 {
-  "document": "python_book.pdf",
+  "document_id": 7,
+  "document": "python book",
   "section": "Generators",
   "page_start": 42,
   "page_end": 43
@@ -690,7 +700,7 @@ The first source is `[S1]` in the text. The source has no excerpt. Events never 
 
 **Phase 7:** the Books workspace, which grows from the Library screen. **Phase 8:** the Researcher workspace and the Agent Library.
 
-**Later:** an activity view, an approvals inbox, a memory manager, and a PDF viewer that opens at the cited page.
+**Later:** an activity view, an approvals inbox, and a memory manager.
 
 ---
 
@@ -787,6 +797,7 @@ Docker Compose project: athena
 | Frontend | React, TypeScript, Tailwind CSS | Proposed |
 | Backend | Python, FastAPI, Pydantic | Proposed |
 | Tools | FastMCP, version 4, through `app.mcp()` of FastAPI | Agreed |
+| Agents | Pydantic AI, version 2, with the OpenAI package only | Agreed |
 | Database | PostgreSQL with migrations | Agreed |
 | Database code | SQLModel, with Alembic for migrations | Agreed |
 | Vector search | Qdrant | Agreed |
@@ -828,7 +839,7 @@ athena/
 |   |   |-- main.py
 |   |   |-- api/                routes only
 |   |   |-- core/               config, logging, errors, identity
-|   |   |-- orchestrator/       chat.py: the loop with the model, tools, and citations
+|   |   |-- orchestrator/       chat.py: the Pydantic AI agent, its limits, and the citations
 |   |   |-- agents/             one file per agent, when a second agent exists
 |   |   |-- mcp_server/         the one MCP server: server.py
 |   |   |   +-- tools/          one file per toolset, when a second toolset exists
@@ -905,9 +916,9 @@ The Books workspace is a **personal bookshelf with very accurate search**. It is
 | Step | Build | Done when |
 |---|---|---|
 | **7.1 Search quality** | A harder test, then better reading, chunks, embeddings, and reranking, one at a time. See the [improvement plan](KNOWLEDGE_SYSTEM.md#improvement-plan-phase-7) | On 20 final questions, Athena has at least as many correct and supported answers as NotebookLM, with correct pages and no invented answers |
-| **7.2 Bookshelf and book page** | All books, with the filters Wishlist, Ongoing, and Read. A page for each book with its status, the PDF, and a chat that searches only this book. A click on a source opens its page | You can add a wishlist book without a PDF, change its status, and check any source with one click. The chat of one book never uses another book |
-| **7.3 Notes** | Write, edit, and delete your own notes for a book, with an optional page number | Notes survive a restart, and another user cannot read them |
-| **7.4 Summary** | A compact summary of the book and a few lines for each chapter, created when you click a button, then saved ([R2](KNOWLEDGE_SYSTEM.md#7-summaries-r2)) | The summary questions pass the R2 target, and the second visit costs nothing |
+| **7.2 Bookshelf and book page** (built) | All books, with the filters Wishlist, Ongoing, and Read. A page for each book with its status, the PDF, and a chat that searches only this book. A click on a source opens its page | You can add a wishlist book without a PDF, change its status, and check any source with one click. The chat of one book never uses another book |
+| **7.3 Notes** (built) | Write, edit, and delete your own notes for a book, with an optional page number | Notes survive a restart, and another user cannot read them |
+| **7.4 Summary** (built, the quality check is open) | A compact summary of the book and a few lines for each chapter, created when you click a button, then saved ([R2](KNOWLEDGE_SYSTEM.md#7-summaries-r2)) | The summary questions pass the R2 target, and the second visit costs nothing |
 
 - **A wishlist book** needs only a title and an author. You can add the PDF later.
 - **An uploaded PDF** starts as Wishlist. You change it when you start to read.

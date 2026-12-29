@@ -1,6 +1,6 @@
 # Athena Knowledge System
 
-**Status:** Version 1.9, 29 December 2026. R1 is built: text, chapters, chunks, embeddings, search, the MCP tools, and answers with citations. Not built: R2 and everything after it.
+**Status:** Version 2.0, 29 December 2026. R1 is built: text, chapters, chunks, embeddings, search, the MCP tools, and answers with citations. The summaries of R2 are built, but not checked with real answers. Not built: the rest of R2, and everything after it.
 
 This document describes how Athena turns PDFs into searchable knowledge, and how it answers questions from them. The [master blueprint](./ATHENA_MASTER_BLUEPRINT.md) describes the rest of Athena.
 
@@ -191,6 +191,15 @@ The model can search again with a better query, up to 3 searches for one questio
 The model sees its earlier answers, but not the passages that they used. If the last answer cites a document, the next question must start with a search. Without this rule, the model answered some follow-ups without a search, and invented claims with citations that looked correct. A change of subject then costs one search that is not needed.
 
 ## 7. Summaries (R2)
+
+**Built in Phase 7.4:** `services/summaries.py` and the Summary tab. It differs from the design below:
+
+- The user always creates all summaries of a book together, in the background. There is no summary of one chapter only.
+- A chapter summary links to the first page of its chapter. It has no source for each sentence.
+- The tab shows the approximate price and the provider before the work starts.
+- `sections.summary` and `documents.summary` hold the text. The name of the model is not saved.
+- **Create again** replaces all summaries of the book.
+- Not built: the MCP tool `get_section_summary`.
 
 ### Chapter summary
 

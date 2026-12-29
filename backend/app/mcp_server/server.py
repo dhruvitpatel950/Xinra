@@ -92,7 +92,9 @@ class DocumentInfo(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    original_filename: str
+    title: str
+    author: str
+    reading_status: str
     status: str
     error_message: str | None
     page_count: int | None
@@ -121,7 +123,10 @@ Id = Annotated[int, Field(ge=1, lt=2**63)]
 
 @read_tool
 async def list_documents() -> list[DocumentInfo]:
-    """List the user's documents, newest first. Only documents with the status "ready" are searchable."""
+    """List the user's books and other documents, newest first.
+
+    The reading status is wishlist, ongoing, or read. Only documents with the status "ready" are searchable.
+    """
     return [DocumentInfo.model_validate(item) for item in await documents.list_all(_user())]
 
 
@@ -164,7 +169,7 @@ async def search_documents(
     return [
         Passage(
             document_id=chunk.document_id,
-            document=chunk.document.original_filename,
+            document=chunk.document.title,
             section=chunk.section and chunk.section.title,
             page_start=chunk.page_start,
             page_end=chunk.page_end,

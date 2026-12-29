@@ -2,6 +2,7 @@ import asyncio
 
 from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import create_async_engine
+from fake_model import use_model
 from test_chat import events, fake_model
 
 from app.adapters import database, openai_chat
@@ -34,7 +35,7 @@ def test_saves_and_continues_a_conversation(client, monkeypatch, db):
         {"role": "user", "content": "More"},
     ]
     assert len(saved(client, chat_id)) == 4
-    assert client.get(CONVERSATIONS).json() == [{"id": chat_id, "title": "Hello, Athena"}]
+    assert client.get(CONVERSATIONS).json() == [{"id": chat_id, "title": "Hello, Athena", "document_id": None}]
 
 
 def test_sends_only_recent_history(client, monkeypatch, db):
@@ -84,7 +85,7 @@ def test_stopped_answer_keeps_its_text_but_not_after_a_retry(client, monkeypatch
         yield "Par"
         await asyncio.sleep(60)
 
-    monkeypatch.setattr(openai_chat, "stream_reply", stream_reply)
+    use_model(monkeypatch, stream_reply)
 
     async def stop(retry_first):
         turn = await service.start_turn(1, None, "Hello")
@@ -158,7 +159,7 @@ def test_reports_an_answer_that_was_not_saved(client, monkeypatch, db, caplog):
         yield "Private answer"
         database.engine = broken
 
-    monkeypatch.setattr(openai_chat, "stream_reply", stream_reply)
+    use_model(monkeypatch, stream_reply)
     try:
         event, data = events(client.post("/api/v1/chat", json={"content": "Hi"}))[-1]
         assert client.get(CONVERSATIONS).status_code == 503

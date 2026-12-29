@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import delete, func, select, update
 
 from app.adapters import database
-from app.adapters.database import Conversation, Message
+from app.adapters.database import Conversation, Document, Message
 
 TITLE_LENGTH = 80
 # shortcut: older messages are forgotten, replace with a token limit when long chats need it
@@ -24,27 +24,41 @@ class Turn:
     answer_id: int
     history: list[dict[str, str]]
     sources: list[dict]  # [S1] in the history is the first one
+    document_id: int | None = None  # only for the chat of one book
 
 
 def _owned(user_id: int, conversation_id: int):
     return (Conversation.id == conversation_id) & (Conversation.user_id == user_id)
 
 
-async def start_turn(user_id: int, conversation_id: int | None, question: str | None) -> Turn:
-    """Save the question and an empty answer. Without a question, answer the last one again."""
+async def start_turn(
+    user_id: int, conversation_id: int | None, question: str | None, document_id: int | None = None
+) -> Turn:
+    """Save the question and an empty answer. Without a question, answer the last one again.
+
+    A document ID starts the chat of one book. An existing chat always keeps its own book.
+    """
     async with database.session() as session:
         if conversation_id is None:
+            if document_id is not None:
+                owned = Document.id == document_id, Document.user_id == user_id
+                if not (await session.exec(select(Document.id).where(*owned))).one_or_none():
+                    raise NotFound
             title = " ".join(question.split())[:TITLE_LENGTH]
-            conversation = Conversation(user_id=user_id, title=title)
+            conversation = Conversation(user_id=user_id, document_id=document_id, title=title)
             session.add(conversation)
             await session.flush()  # PostgreSQL creates the ID here
             conversation_id = conversation.id
         else:
             found = await session.exec(
-                update(Conversation).where(_owned(user_id, conversation_id)).values(updated_at=func.now())
+                update(Conversation)
+                .where(_owned(user_id, conversation_id))
+                .values(updated_at=func.now())
+                .returning(Conversation.document_id)
             )
-            if not found.rowcount:
+            if not (row := found.one_or_none()):
                 raise NotFound
+            document_id = row.document_id
 
         in_conversation = Message.conversation_id == conversation_id
         if question is None:
@@ -85,7 +99,7 @@ async def start_turn(user_id: int, conversation_id: int | None, question: str | 
             history.append({"role": message.role, "content": content})
             sources += message.sources
         await session.commit()
-        return Turn(conversation_id, answer.id, history, sources)
+        return Turn(conversation_id, answer.id, history, sources, document_id)
 
 
 async def save_answer(answer_id: int, content: str, complete: bool, sources: list[dict]) -> None:

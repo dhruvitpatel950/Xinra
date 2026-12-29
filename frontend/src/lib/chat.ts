@@ -1,9 +1,16 @@
 import { api } from './api.ts'
 
-export type Source = { document: string; section: string | null; page_start: number; page_end: number }
+export type Source = {
+  document_id: number
+  document: string
+  section: string | null
+  page_start: number
+  page_end: number
+}
 /** [S1] in the content is the first source. */
 export type Message = { role: 'user' | 'assistant'; content: string; sources?: Source[] }
-export type ConversationSummary = { id: number; title: string }
+/** With a document ID, it is the chat of one book. */
+export type ConversationSummary = { id: number; title: string; document_id: number | null }
 export type Conversation = ConversationSummary & {
   messages: (Message & { status: 'complete' | 'incomplete' })[]
 }
@@ -32,10 +39,10 @@ export const deleteConversation = (id: number) => request(`/${id}`, 'DELETE')
 
 /**
  * Send a message, and call a function for each event of the answer.
- * Without an ID, Athena starts a new conversation. Without content, it answers the last question again.
+ * Without an ID, Athena starts a new conversation. A document ID limits it to one book. Without content, it answers the last question again.
  */
 export async function streamChat(
-  message: { conversation_id: number | null; content: string | null },
+  message: { conversation_id: number | null; content: string | null; document_id?: number },
   on: {
     started: (conversationId: number) => void
     token: (text: string) => void

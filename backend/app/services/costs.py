@@ -1,12 +1,17 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from decimal import Decimal
 
+from pydantic_ai.messages import ModelResponse
+from pydantic_ai.models import StreamedResponse
+from pydantic_ai.models.wrapper import WrapperModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Date, cast, delete, func, select, update
 
 from app.adapters import database
 from app.adapters.database import ModelCall
-from app.adapters.openai_chat import TokenUsage, on_together
+from app.adapters.openai_chat import NOT_CHARGED, ChatModel, ModelError, TokenUsage, on_together
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +75,42 @@ async def finish(call_id: int, model: str, usage: TokenUsage) -> None:
 async def discard(call_id: int) -> None:
     """Remove a call that the provider did not charge for."""
     await _change(delete(ModelCall).where(ModelCall.id == call_id))
+
+
+class CountedModel(WrapperModel):
+    """Save the cost of each request to the model."""
+
+    def __init__(self, model: ChatModel, user_id: int) -> None:
+        super().__init__(model)
+        self.user_id = user_id
+
+    async def request(self, *args) -> ModelResponse:
+        async with self.request_stream(*args) as response:
+            async for _ in response:
+                pass
+        return response.get()
+
+    @asynccontextmanager
+    async def request_stream(self, *args, **kwargs) -> AsyncIterator[StreamedResponse]:
+        # Save the call first, so no answer can cost money without a record.
+        call_id = await start(self.user_id, self.model_name)
+        response = None
+        try:
+            async with super().request_stream(*args, **kwargs) as response:
+                yield response
+        except ModelError as error:
+            if error.code in NOT_CHARGED:
+                await discard(call_id)
+            raise
+        finally:
+            if response and response.usage.has_values():
+                usage = TokenUsage(
+                    input_tokens=response.usage.input_tokens,
+                    cached_tokens=response.usage.cache_read_tokens,
+                    cache_write_tokens=response.usage.cache_write_tokens,
+                    output_tokens=response.usage.output_tokens,
+                )
+                await finish(call_id, self.model_name, usage)
 
 
 async def _change(statement) -> None:

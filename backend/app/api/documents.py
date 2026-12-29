@@ -1,7 +1,9 @@
 from datetime import datetime
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile
-from pydantic import BaseModel
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, StringConstraints
 
 from app.api.auth import CurrentUser
 from app.services import documents
@@ -12,6 +14,31 @@ MAX_UPLOAD_BYTES = 101 * 1024 * 1024
 router = APIRouter(prefix="/api/v1/documents")
 
 
+def _line(**limits) -> StringConstraints:
+    # One line of text, because the title becomes a part of the instructions for the model.
+    return StringConstraints(
+        strip_whitespace=True, max_length=300, pattern=r"^[^\x00-\x1f\x7f]*$", **limits
+    )
+
+
+Title = Annotated[str, _line(min_length=1)]
+Author = Annotated[str, _line()]
+ReadingStatus = Literal["wishlist", "ongoing", "read"]
+
+
+class NewBook(BaseModel):
+    title: Title
+    author: Author = ""
+
+
+class BookChange(BaseModel):
+    """Only the fields that change."""
+
+    title: Title = None
+    author: Author = None
+    reading_status: ReadingStatus = None
+
+
 class Section(BaseModel):
     title: str
     page_start: int
@@ -20,8 +47,10 @@ class Section(BaseModel):
 
 class Document(BaseModel):
     id: int
-    original_filename: str
-    file_size: int
+    title: str
+    author: str
+    reading_status: ReadingStatus
+    file_size: int | None
     created_at: datetime
     status: str
     error_message: str | None
@@ -42,6 +71,48 @@ async def upload_document(
     if not is_new:
         response.status_code = 200
     return document
+
+
+@router.post("/wishlist", status_code=201)
+async def add_wishlist_book(book: NewBook, user: CurrentUser) -> Document:
+    """Add a book that has no PDF yet."""
+    return await documents.add_without_file(user.id, book.title, book.author)
+
+
+@router.put("/{document_id}/file", max_body_size=MAX_UPLOAD_BYTES)
+async def upload_file(document_id: int, file: UploadFile, user: CurrentUser) -> Document:
+    """Add the PDF of a book that has none. Another book is the answer if it already has this PDF."""
+    try:
+        document, _ = await documents.add(user.id, file.filename, file.size, file.file, document_id)
+    except documents.NotAPdf:
+        raise HTTPException(415, "This file is not a PDF.") from None
+    except documents.NotFound:
+        raise HTTPException(404, "This book does not exist.") from None
+    except documents.HasFile:
+        raise HTTPException(409, "This book already has a PDF.") from None
+    return document
+
+
+@router.get("/{document_id}/file", response_class=StreamingResponse)
+async def read_file(document_id: int, user: CurrentUser) -> StreamingResponse:
+    try:
+        content, size = await documents.read_file(user.id, document_id)
+    except documents.NotFound:
+        raise HTTPException(404, "This PDF does not exist.") from None
+    headers = {
+        "Content-Length": str(size),
+        "Cache-Control": "no-store",  # another person can use the same browser
+        "X-Content-Type-Options": "nosniff",  # never show an uploaded file as a web page
+    }
+    return StreamingResponse(content, media_type="application/pdf", headers=headers)
+
+
+@router.patch("/{document_id}")
+async def change_book(document_id: int, change: BookChange, user: CurrentUser) -> Document:
+    try:
+        return await documents.change(user.id, document_id, change.model_dump(exclude_unset=True))
+    except documents.NotFound:
+        raise HTTPException(404, "This book does not exist.") from None
 
 
 @router.get("")

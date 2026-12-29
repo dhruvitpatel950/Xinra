@@ -6,10 +6,11 @@ from alembic.config import Config
 from sqlalchemy import insert, select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from app.adapters import database, openai_chat
+from app.adapters import database
 from app.adapters.database import ModelCall
 from app.adapters.openai_chat import ModelError, TokenUsage
 from app.services.costs import price
+from fake_model import use_model
 
 HELLO = {"content": "Hello"}
 
@@ -43,7 +44,7 @@ def chat(client, monkeypatch, *parts, error=None):
         if error:
             raise error
 
-    monkeypatch.setattr(openai_chat, "stream_reply", stream_reply)
+    use_model(monkeypatch, stream_reply)
     return client.post("/api/v1/chat", json=HELLO).text
 
 

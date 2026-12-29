@@ -42,10 +42,11 @@ def test_uploads_lists_and_deletes_a_pdf(client):
 
     assert response.status_code == 201
     assert set(document) == {
-        "id", "original_filename", "file_size", "created_at", "status",
+        "id", "title", "author", "reading_status", "file_size", "created_at", "status",
         "error_message", "page_count", "structure_source", "sections",
     }
-    assert (document["original_filename"], document["file_size"]) == ("../../मेरी book.pdf", 14)
+    assert (document["title"], document["author"], document["reading_status"]) == ("मेरी book", "", "wishlist")
+    assert document["file_size"] == 14
     assert client.get(DOCUMENTS).json() == [document]
     assert stored() == [PDF]
 
@@ -100,7 +101,11 @@ def test_cannot_use_a_document_of_another_user(client, db):
     db.execute(update(Document).values(user_id=other))
 
     assert client.get(DOCUMENTS).json() == []
-    assert client.delete(f"{DOCUMENTS}/{document_id}").status_code == 404
+    url = f"{DOCUMENTS}/{document_id}"
+    assert client.delete(url).status_code == 404
+    assert client.get(f"{url}/file").status_code == 404
+    assert client.patch(url, json={"title": "Mine"}).status_code == 404
+    assert client.put(f"{url}/file", files={"file": ("a.pdf", PDF + b"2")}).status_code == 404
     assert stored() == [PDF]
     assert upload(client).status_code == 201  # the other user's copy stays secret
 
@@ -119,3 +124,49 @@ def test_document_stays_when_the_storage_is_down(client, db, monkeypatch):
 
     assert db.scalars(select(Document.id)).all() == [document_id]
     assert client.delete(f"{DOCUMENTS}/{document_id}").status_code == 204
+
+
+def test_wishlist_book_gets_its_pdf_later(client, db):
+    book = client.post(f"{DOCUMENTS}/wishlist", json={"title": " Dune ", "author": "Frank Herbert"}).json()
+    url = f"{DOCUMENTS}/{book['id']}"
+    assert (book["title"], book["author"], book["status"], book["file_size"]) == ("Dune", "Frank Herbert", "no_file", None)
+    assert client.get(f"{url}/file").status_code == 404
+    assert not asyncio.run(documents.ingestion.process_next())  # nothing to read
+    assert client.put(f"{url}/file", files={"file": ("a.pdf", b"Hello")}).status_code == 415
+
+    added = client.put(f"{url}/file", files={"file": ("scan-1.pdf", PDF)}).json()
+    assert (added["id"], added["title"], added["status"]) == (book["id"], "Dune", "uploaded")
+    again = client.put(f"{url}/file", files={"file": ("b.pdf", PDF + b"2")})
+    assert again.status_code == 409
+    assert stored() == [PDF]
+
+    other = client.post(f"{DOCUMENTS}/wishlist", json={"title": "Other"}).json()
+    same = client.put(f"{DOCUMENTS}/{other['id']}/file", files={"file": ("a.pdf", PDF)})
+    assert same.json()["id"] == book["id"]
+    assert client.delete(f"{DOCUMENTS}/{other['id']}").status_code == 204
+    assert client.delete(url).status_code == 204
+    assert stored() == []
+
+
+def test_changes_a_book(client):
+    url = f"{DOCUMENTS}/{upload(client).json()['id']}"
+    assert client.patch(url, json={"reading_status": "ongoing"}).json()["title"] == "book"
+    changed = client.patch(url, json={"title": "Dune", "author": "Frank Herbert"}).json()
+    assert (changed["title"], changed["author"], changed["reading_status"]) == ("Dune", "Frank Herbert", "ongoing")
+    for wrong in ({"title": " "}, {"title": None}, {"title": "a\nb"}, {"title": "x" * 301}, {"reading_status": "lost"}):
+        assert client.patch(url, json=wrong).status_code == 422
+    assert client.get(DOCUMENTS).json() == [changed]
+
+
+def test_shows_the_pdf(client):
+    content = PDF + bytes(range(256)) * 10_000
+    response = client.get(f"{DOCUMENTS}/{upload(client, content).json()['id']}/file")
+    assert response.content == content
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("name", ["---.pdf", ".pdf", ""])
+def test_every_book_has_a_title(name):
+    assert documents._title(name)

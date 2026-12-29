@@ -36,7 +36,7 @@ Open **http://localhost:8000**, choose **Create an account**, and ask a question
 
 **To use OpenAI for chat:** set `CHAT_MODEL=gpt-6-luna` and `OPENAI_API_KEY` in `.env`.
 
-**Update from a version without search:** add `QDRANT_API_KEY` to `.env` before you start Athena. The Library then asks you to choose **Try again** for each PDF, because this sends its text to OpenAI.
+**Update from a version without search:** add `QDRANT_API_KEY` to `.env` before you start Athena. Then open each book in the Library and choose **Try again**, because this sends its text to OpenAI.
 
 To stop Athena:
 
@@ -83,19 +83,30 @@ Athena is the personal assistant of the person who is logged in, and calls them 
 docker compose exec postgres psql -U athena -c "UPDATE users SET password_hash = NULL WHERE display_name = 'Asha'"
 ```
 
-## Save PDFs
+## Your books
 
-Open **Library** in the sidebar and choose **Upload PDF**. A file can have up to 100 MB. If you upload the same file again, Athena keeps only one copy.
+Open **Library** in the sidebar. Each book is in **Wishlist**, **Ongoing**, or **Read**, and you can change this at any time.
+
+- **Add to wishlist** saves a book with only a title and an author. You can add its PDF later.
+- **Upload PDF** adds a book with its PDF. It starts in Wishlist, and its title comes from the file name.
+- **Open a book** to read it, to go to a chapter, or to ask about it. This chat searches only that book.
+- **Notes** beside the PDF are your own notes, with a page number if you want. They work for a book without a PDF too. Athena does not search them or send them to an AI provider.
+- **Edit** corrects the title and the author. The search text keeps the title from the time of the upload.
+- **Deleting a book** also deletes its PDF, its chats, and your notes.
+
+A file can have up to 100 MB. If you upload the same file again, Athena keeps only one copy.
 
 Athena then reads the PDF on your machine, lists its chapters, and sends its text to OpenAI to make it searchable. A book of 500 pages costs about half a cent. Scanned pages and PDFs with a password do not work yet.
 
 ## Ask about your PDFs
 
-When a PDF is ready, ask about it in the chat, for example "What does my statistics book say about sampling bias?" Athena searches your PDFs and shows the document and pages under the answer. A page number is the position in the PDF, so it can differ from the printed number.
+When a PDF is ready, ask about it in the chat, for example "What does my statistics book say about sampling bias?" Athena searches your PDFs and shows the document and pages under the answer. Click a source to open its page. A page number is the position in the PDF, so it can differ from the printed number.
 
 - Name the book, or write "my books", so that Athena knows it must search.
 - Athena checks that each source is a passage that it really found. It cannot check that the passage supports the sentence, so open the page for important facts.
-- Athena sees a few passages, not the full book. It cannot summarize a chapter or a book yet.
+- Athena sees a few passages in the chat, not the full book. For a summary, use the **Summary** tab on the page of the book.
+
+**Summary:** click **Create summary** once. Athena sends the full text of the book to the provider of your chat model, and saves a summary of the book and of each chapter. The button shows the approximate price first. Opening the summary again costs nothing. **Create again** replaces it, for the same price.
 
 ## Use Athena from another AI app
 
@@ -192,7 +203,7 @@ After the first release: a complete workspace for your books, then a researcher.
 | Part | Now | Planned |
 |---|---|---|
 | Web page | React, TypeScript, Tailwind CSS | |
-| Backend | Python, FastAPI, FastMCP | |
+| Backend | Python, FastAPI, Pydantic AI, FastMCP | |
 | AI model | GLM-5.3 Flash from Together AI, or OpenAI. OpenAI embeddings | |
 | Storage | PostgreSQL, RustFS, Qdrant | |
 | Runtime | Docker Compose | |

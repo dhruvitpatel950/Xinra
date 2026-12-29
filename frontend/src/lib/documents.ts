@@ -1,11 +1,17 @@
 import { api } from './api.ts'
 
+export const statusNames = { wishlist: 'Wishlist', ongoing: 'Ongoing', read: 'Read' }
+export type ReadingStatus = keyof typeof statusNames
+
+/** A book. Without a PDF, its status is "no_file". */
 export type Document = {
   id: number
-  original_filename: string
-  file_size: number
+  title: string
+  author: string
+  reading_status: ReadingStatus
+  file_size: number | null
   created_at: string
-  status: 'uploaded' | 'processing' | 'ready' | 'failed'
+  status: 'no_file' | 'uploaded' | 'processing' | 'ready' | 'failed'
   error_message: string | null
   page_count: number | null
   structure_source: 'outline' | 'headings' | null
@@ -15,7 +21,7 @@ export type Document = {
 const MAX_BYTES = 100 * 1024 * 1024
 const NOT_AVAILABLE = 'Athena is not available. Check that it is running.'
 
-async function request(path = '', options?: RequestInit): Promise<Response> {
+export async function request(path = '', options?: RequestInit): Promise<Response> {
   const response = await api(`/api/v1/documents${path}`, options).catch(() => null)
   if (!response) throw new Error(NOT_AVAILABLE)
   if (response.ok) return response
@@ -25,14 +31,37 @@ async function request(path = '', options?: RequestInit): Promise<Response> {
 
 export const listDocuments = async (): Promise<Document[]> => (await request()).json()
 
-/** Return false if the same file is already in the library. */
-export async function uploadDocument(file: File): Promise<boolean> {
+function sendFile(path: string, method: string, file: File): Promise<Response> {
   // Check here too: a server that refuses a large file can look like a lost connection.
-  if (file.size > MAX_BYTES) throw new Error('This file is larger than 100 MB.')
+  if (file.size > MAX_BYTES) return Promise.reject(new Error('This file is larger than 100 MB.'))
   const body = new FormData()
   body.append('file', file)
-  return (await request('', { method: 'POST', body })).status === 201
+  return request(path, { method, body })
 }
+
+export function sendJson(path: string, method: string, body: object): Promise<Response> {
+  return request(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+}
+
+/** Return false if the same file is already in the library. */
+export const uploadDocument = async (file: File): Promise<boolean> =>
+  (await sendFile('', 'POST', file)).status === 201
+
+/** Add the PDF of a book that has none. */
+export async function addFile(id: number, file: File): Promise<void> {
+  const book: Document = await (await sendFile(`/${id}/file`, 'PUT', file)).json()
+  if (book.id !== id) throw new Error(`This PDF is already in your library as "${book.title}".`)
+}
+
+export const addWishlistBook = (title: string, author: string) =>
+  sendJson('/wishlist', 'POST', { title, author })
+
+export const changeBook = (
+  id: number,
+  change: Partial<Pick<Document, 'title' | 'author' | 'reading_status'>>,
+) => sendJson(`/${id}`, 'PATCH', change)
+
+export const fileUrl = (id: number) => `/api/v1/documents/${id}/file`
 
 export const deleteDocument = (id: number) => request(`/${id}`, { method: 'DELETE' })
 

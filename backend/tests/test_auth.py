@@ -3,10 +3,10 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from fake_model import use_model
 from test_chat import fake_model
 from test_conversations import CONVERSATIONS, send
 
-from app.adapters import openai_chat
 from app.main import app
 from app.services import users
 
@@ -36,7 +36,7 @@ def test_everything_except_the_login_needs_a_login(db):
             continue
         for method in methods:
             client = browser()
-            url = path.replace("{conversation_id}", "1").replace("{document_id}", "1")
+            url = path.replace("{conversation_id}", "1").replace("{document_id}", "1").replace("{note_id}", "1")
             body = {"files": {"file": ("a.pdf", b"%PDF-")}} if path.endswith("/documents") else {}
             if path.endswith("/chat"):
                 body = {"json": {"content": "Hello"}}
@@ -151,7 +151,7 @@ def test_athena_knows_whose_assistant_it_is(monkeypatch, db):
         seen.append(instructions)
         yield "ok"
 
-    monkeypatch.setattr(openai_chat, "stream_reply", stream_reply)
+    use_model(monkeypatch, stream_reply)
     send(registered(ASHA), "Who am I?")
     send(registered(RAVI | {"username": "{Ravi}"}), "Who am I?")
 

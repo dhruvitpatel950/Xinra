@@ -10,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.adapters.openai_chat import ModelError
 from app.api.auth import CurrentUser
 from app.orchestrator import chat
-from app.services import conversations
+from app.services import conversations, documents
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +27,7 @@ Question = Annotated[
 
 class ChatRequest(BaseModel):
     conversation_id: int | None = None  # empty: start a new conversation
+    document_id: int | None = None  # only for a new conversation: search only this book
     content: Question | None = None  # empty: answer the last question again
 
     @model_validator(mode="after")
@@ -45,14 +46,16 @@ def _error(code: str, message: str, retryable: bool) -> ServerSentEvent:
 @router.post("/chat", response_class=EventSourceResponse)
 async def send_message(request: ChatRequest, user: CurrentUser) -> AsyncIterator[ServerSentEvent]:
     try:
-        turn = await conversations.start_turn(user.id, request.conversation_id, request.content)
+        turn = await conversations.start_turn(
+            user.id, request.conversation_id, request.content, request.document_id
+        )
         yield ServerSentEvent(
             event="message_started", data={"conversation_id": turn.conversation_id}
         )
         async for event, data in chat.answer(turn, user):
             yield ServerSentEvent(event=event, data=data)
-    except conversations.NotFound:
-        yield _error("not_found", "This chat was deleted.", False)
+    except (conversations.NotFound, documents.NotFound):
+        yield _error("not_found", "This chat or its book was deleted.", False)
     except ModelError as error:
         yield _error(error.code, error.message, error.retryable)
     except SQLAlchemyError as error:

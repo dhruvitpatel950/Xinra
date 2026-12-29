@@ -1,11 +1,14 @@
 import hashlib
-from collections.abc import Sequence
+import re
+from collections.abc import Iterator, Sequence
+from pathlib import Path
 from typing import BinaryIO
 from uuid import uuid4
 
 from anyio.to_thread import run_sync
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select, update
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.adapters import database, files, search_index
 from app.adapters.database import Document
@@ -21,6 +24,10 @@ class NotReady(Exception):
 
 
 class NotAPdf(Exception):
+    pass
+
+
+class HasFile(Exception):
     pass
 
 
@@ -40,35 +47,92 @@ async def _find(user_id: int, checksum: str) -> Document | None:
         return found.one_or_none()
 
 
-async def add(user_id: int, name: str, size: int, file: BinaryIO) -> tuple[Document, bool]:
-    """Save a PDF. Return it, and False if the user already had the same file."""
+def _title(filename: str) -> str:
+    """Return "my book" for "my-book.pdf"."""
+    return re.sub(r"[-_\s\x00-\x1f\x7f]+", " ", Path(filename).stem).strip() or "Untitled"
+
+
+async def _lock(session: AsyncSession, user_id: int, document_id: int) -> Document:
+    """Return the document, and stop other changes to it until the session ends."""
+    found = await session.exec(
+        select(Document)
+        .where(Document.id == document_id, Document.user_id == user_id)
+        .with_for_update()
+    )
+    if document := found.one_or_none():
+        return document
+    raise NotFound
+
+
+async def add(
+    user_id: int, name: str, size: int, file: BinaryIO, document_id: int | None = None
+) -> tuple[Document, bool]:
+    """Save a PDF as a new book, or as the PDF of a book that has none.
+
+    Return the book, and False if the user already had the same file.
+    """
     checksum = await run_sync(_checksum, file)
     if existing := await _find(user_id, checksum):
         return existing, False
 
-    document = Document(
-        user_id=user_id,
-        original_filename=name.replace("\0", "")[:255],  # PostgreSQL cannot store this character
-        storage_key=f"{uuid4()}.pdf",
-        checksum=checksum,
-        file_size=size,
-        sections=[],
-    )
+    name = name.replace("\0", "")[:255]  # PostgreSQL cannot store this character
+    storage_key = f"{uuid4()}.pdf"
     # shortcut: a failure after this leaves an unused file, clean up when it wastes real space
-    await run_sync(files.save, document.storage_key, file)
+    await run_sync(files.save, storage_key, file)
     try:
         async with database.session() as session:
-            session.add(document)
+            if document_id is None:
+                document = Document(user_id=user_id, title=_title(name), sections=[])
+                session.add(document)
+            else:
+                document = await _lock(session, user_id, document_id)
+                if document.storage_key:
+                    raise HasFile
+            document.original_filename = name
+            document.storage_key = storage_key
+            document.checksum = checksum
+            document.file_size = size
+            document.status = "uploaded"
             await session.commit()
+    except (NotFound, HasFile):
+        await run_sync(files.delete, storage_key)
+        raise
     except IntegrityError:
         # Another upload of the same file was faster. Only here is it certain that no row uses this one.
-        await run_sync(files.delete, document.storage_key)
+        await run_sync(files.delete, storage_key)
         existing = await _find(user_id, checksum)
         if not existing:
             raise
         return existing, False
     ingestion.wake()
     return document, True
+
+
+async def add_without_file(user_id: int, title: str, author: str) -> Document:
+    document = Document(user_id=user_id, title=title, author=author, status="no_file", sections=[])
+    async with database.session() as session:
+        session.add(document)
+        await session.commit()
+    return document
+
+
+async def change(user_id: int, document_id: int, values: dict[str, str]) -> Document:
+    """Change the title, the author, or the reading status."""
+    async with database.session() as session:
+        document = await _lock(session, user_id, document_id)
+        for name, value in values.items():
+            setattr(document, name, value)
+        await session.commit()
+        return document
+
+
+async def read_file(user_id: int, document_id: int) -> tuple[Iterator[bytes], int]:
+    """Return the PDF in pieces, and its size."""
+    document = await get(user_id, document_id)
+    found = document.storage_key and await run_sync(files.read, document.storage_key)
+    if not found:
+        raise NotFound
+    return found
 
 
 async def list_all(user_id: int) -> Sequence[Document]:
@@ -110,16 +174,10 @@ async def retry(user_id: int, document_id: int) -> None:
 
 async def remove(user_id: int, document_id: int) -> None:
     async with database.session() as session:
-        found = await session.exec(
-            select(Document)
-            .where(Document.id == document_id, Document.user_id == user_id)
-            .with_for_update()
-        )
-        document = found.one_or_none()
-        if not document:
-            raise NotFound
+        document = await _lock(session, user_id, document_id)
         # The file first: if this fails, the document stays in the list and the user can try again.
-        await run_sync(files.delete, document.storage_key)
+        if document.storage_key:
+            await run_sync(files.delete, document.storage_key)
         await run_sync(search_index.delete, document_id)
         await session.delete(document)
         await session.commit()

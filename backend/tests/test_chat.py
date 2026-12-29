@@ -3,6 +3,7 @@ import json
 import pytest
 
 from app.adapters import openai_chat
+from fake_model import use_model
 
 HELLO = {"content": "Hello"}
 
@@ -23,7 +24,7 @@ def fake_model(monkeypatch, *pieces, error=None):
         if error:
             raise error
 
-    monkeypatch.setattr(openai_chat, "stream_reply", stream_reply)
+    use_model(monkeypatch, stream_reply)
     return calls
 
 

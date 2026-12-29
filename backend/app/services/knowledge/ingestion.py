@@ -1,9 +1,7 @@
 import asyncio
 import json
 import logging
-import re
 import sys
-from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from anyio.to_thread import run_sync
@@ -129,8 +127,8 @@ async def _save(document_id: int, result: dict) -> list[Chunk]:
             section = chunk.pop("section")
             section_id = None if section is None else sections[section].id
             title = "" if section is None else sections[section].title
-            path = _path(document.original_filename, title, chunk.pop("topics"))
-            # shortcut: the path is a part of the text, give it a column when a book can be renamed
+            path = _path(document.title, title, chunk.pop("topics"))
+            # shortcut: the path is a part of the text, a book that is renamed later keeps its old name here
             chunk["text"] = f"{path}\n{chunk['text']}"
             chunks.append(
                 Chunk(document_id=document_id, section_id=section_id, chunk_index=index, **chunk)
@@ -140,9 +138,8 @@ async def _save(document_id: int, result: dict) -> list[Chunk]:
     return chunks
 
 
-def _path(filename: str, chapter: str, topics: list[str]) -> str:
+def _path(book: str, chapter: str, topics: list[str]) -> str:
     """Return "Book > Chapter > Topic", so a passage is clear without the text around it."""
-    book = re.sub(r"[-_\s]+", " ", Path(filename).stem).strip()
     # The heading of a chapter often repeats its title.
     topics = [topic for topic in topics if topic.lower() not in chapter.lower()]
     return " > ".join(part for part in [book, chapter, *topics] if part)[:500]
