@@ -9,9 +9,11 @@ What was built, why, what failed, and what is still unverified. Xinra was called
 ## 2026-12-29: Athena is now Xinra
 
 - **Changed:** the name in the web app, the assistant's instructions, the error messages, the API title, the MCP display name, the backup file name, and the active documents. The blueprint and this log have new file names. The GitHub repository is now `Xinra`, and GitHub redirects the old address.
-- **Decided:** names that hold data or logins stay `athena`. A new Docker Compose project name would start with empty volumes, and a new cookie name would log everyone out.
+- **Decided:** the database user, the storage login, and the login cookie stay `athena`. A new cookie name would log everyone out.
+- **Changed later:** the Docker project is now `xinra`, and the service is `app`. The data moved with a backup and a restore into new volumes. The old volumes were not changed.
 - **Decided:** old migrations, older log entries, and the three merged idea files keep the old name, because they are history.
-- **Tested:** all backend and frontend tests, the volume names in Docker Compose, all links in the documents, and each page in Chrome.
+- **Verified:** the first real backup and restore. The number of rows in each table, the PDF, and the search index are the same.
+- **Tested:** all backend and frontend tests, all links in the documents, and each page in Chrome.
 - **Open:** the owl logo stays until a new one is approved. The old images in `docs/brand/` still belong to Athena. The domain is not set up.
 
 ## 2026-12-29: Summary for each book (Phase 7.4)

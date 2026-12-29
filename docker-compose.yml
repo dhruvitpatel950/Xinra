@@ -1,8 +1,7 @@
-# Xinra was called Athena. Keep the old name here: with a new one, Docker starts with empty volumes.
-name: athena
+name: xinra
 
 services:
-  athena-app:
+  app:
     build: .
     env_file:
       - path: .env

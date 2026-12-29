@@ -771,9 +771,9 @@ An approval covers the exact action displayed. If the content or target changes,
 ## 15. Deployment
 
 ```text
-Docker Compose project: athena (the old name, because it is part of the volume names)
+Docker Compose project: xinra
 
-  athena-app   FastAPI + orchestrator + MCP + built web app   Phase 0
+  app          FastAPI + orchestrator + MCP + built web app   Phase 0
   postgres     application data              [volume]         Phase 2
   qdrant       search index                  [volume]         Phase 3
   rustfs       original PDFs                 [volume]         Phase 2
@@ -1043,7 +1043,7 @@ Keep experiments separate until the evidence supports adoption.
 
 ### Agreed
 
-- The product name is Xinra (29 December 2026). Technical names that hold data or logins keep `athena`: the Docker Compose project and its volumes, the service `athena-app`, the database and its user, the storage login, and the login cookie. A change needs a migration plan.
+- The product name is Xinra (29 December 2026). Technical names that hold data or logins keep `athena`: the database and its user, the storage login, and the login cookie. A change needs a migration plan.
 - Xinra is a personal, self-hosted AI ecosystem serving both personal utility and hands-on AI engineering growth.
 - The platform grows through independently useful capabilities, not a fixed list of agents.
 - The web is the first and only initial channel.

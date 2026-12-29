@@ -20,7 +20,9 @@ cd Xinra
 cp .env.example .env
 ```
 
-Xinra was called Athena before. The Docker project, the database user, and the login cookie keep the old name, so that existing data still works.
+Xinra was called Athena before. The database user, the storage login, and the login cookie keep the old name, so that existing data still works.
+
+**Update from Athena:** the Docker project has a new name, so it starts with empty volumes. Before you update, [back up](#back-up-and-restore) and run `docker compose down`, without `-v`. After the update, restore the backup.
 
 Open `.env` and fill in these values:
 
