@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addFile, fileSize, uploadDocument } from './documents.ts'
+import { addFile, type Document, fileSize, lastRead, uploadDocument } from './documents.ts'
 
 const answer = (status: number, body: unknown) => {
   globalThis.fetch = async () => Response.json(body, { status })
@@ -32,4 +32,15 @@ test('does not send a file that is too large', async () => {
 
 test('formats file sizes', () => {
   assert.deepEqual([10, 2048, 5_767_168].map(fileSize), ['1 KB', '2 KB', '5.5 MB'])
+})
+
+test('continues with the last book that the user read', () => {
+  const book = (id: number, reading_status: string, read_at: string | null = null, status = 'ready') =>
+    ({ id, reading_status, read_at, status, created_at: `2026-12-0${id}` }) as Document
+  assert.equal(lastRead([]), undefined)
+  assert.equal(lastRead([book(9, 'read'), book(8, 'wishlist', null, 'no_file')]), undefined)
+  const waiting = [book(3, 'wishlist'), book(2, 'wishlist')]
+  assert.equal(lastRead(waiting), undefined)
+  assert.equal(lastRead([...waiting, book(1, 'ongoing')])?.id, 1)
+  assert.equal(lastRead([book(1, 'ongoing'), book(2, 'wishlist', '2026-12-20'), book(4, 'read', '2026-12-28')])?.id, 2)
 })

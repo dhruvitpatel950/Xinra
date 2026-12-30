@@ -128,6 +128,8 @@ class Document(SQLModel, table=True):
     attempt_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     error_message: str | None = Field(default=None, sa_type=Text)
     page_count: int | None = None
+    current_page: int | None = None  # where the user stopped reading
+    read_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     structure_source: str | None = Field(default=None, sa_type=Text)  # outline or headings
     summary: str | None = Field(default=None, sa_type=Text)  # empty until the user asks for it
 

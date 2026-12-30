@@ -1,9 +1,9 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react'
-import { ChatError, copyText, getConversation, type Message, nameConversation, type Source, streamChat } from '../../lib/chat'
-import { type Document, listDocuments } from '../../lib/documents'
+import { type FormEvent, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { ChatError, copyText, followAnswer, getConversation, type Message, nameConversation, type Source, stopAnswer, streamChat } from '../../lib/chat'
 import CopyButton from '../../components/CopyButton'
 import Icon from '../../components/Icon'
 import Owl from '../../components/Owl'
+import type { Quote } from '../library/Reader'
 import Answer from './Answer'
 
 const column = 'mx-auto w-full max-w-[720px] px-4'
@@ -29,10 +29,11 @@ type Props = {
   onStarted: (id: number) => void
   onNamed: () => void
   book?: { id: number } // the page of a book: search only this one
-  visible?: boolean
+  quote?: Quote | null // text of the book, for the next question
+  children?: ReactNode // under the message box of a new chat
 }
 
-export default function Chat({ name, id, onStarted, onNamed, book, visible }: Props) {
+export default function Chat({ name, id, onStarted, onNamed, book, quote, children }: Props) {
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(id !== null)
   const [draft, setDraft] = useState('')
@@ -41,13 +42,12 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
   const [happy, setHappy] = useState(false)
   const [editing, setEditing] = useState(false)
   const [scrolledUp, setScrolledUp] = useState(false)
-  const [books, setBooks] = useState<Document[]>([])
-  const [chosenBook, setChosenBook] = useState<number | null>(null)
-  const documentId = book?.id ?? chosenBook ?? undefined
+  const [savedBook, setSavedBook] = useState<number | null>(null)
+  const documentId = book?.id ?? savedBook ?? undefined
   const [request, setRequest] = useState<AbortController | null>(null)
   const input = useRef<HTMLTextAreaElement>(null)
   const page = useRef<HTMLDivElement>(null)
-  const followAnswer = useRef(true)
+  const following = useRef(true)
   const lastTop = useRef(0)
   // The last question, until the server has it.
   const unsaved = useRef<{ content: string; edit: boolean } | null>(null)
@@ -55,29 +55,37 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
   function load() {
     if (id === null) return
     setError(null)
-    getConversation(id).then(({ messages, document_id }) => {
-      setChosenBook(document_id)
+    getConversation(id).then(({ messages, document_id, answering }) => {
+      setSavedBook(document_id)
+      if (answering) {
+        setLoading(false)
+        // The saved answer is still empty. If the answer ends right now, all of it is saved.
+        return read(messages.slice(0, -1), (on, signal) => followAnswer(id, on, signal), load)
+      }
       setMessages(messages.filter((message) => message.content))
       setLoading(false)
       if (messages.at(-1)?.status === 'incomplete') {
         setError(new ChatError('This answer is not complete.'))
+      } else {
+        nameConversation(id).then(onNamed, () => {}) // for an answer that ended when nobody looked
       }
     }, setError)
   }
   // Only when the chat opens: a new chat gets its ID later, and already shows its messages.
   useEffect(load, [])
 
-  // Each time the chat is visible again, because the library can have new books. Without the list, chat still works.
   useEffect(() => {
-    if (visible) listDocuments().then((list) => setBooks(list.filter(({ status }) => status === 'ready')), () => {})
-  }, [visible])
+    if (!quote) return
+    setDraft((draft) => `${draft && `${draft}\n\n`}“${quote.text}” (page ${quote.page})\n\n`)
+    input.current?.focus()
+  }, [quote])
 
   // Follow the answer, unless the user scrolled up to read. Its buttons appear when the request ends.
   useEffect(() => {
-    if (followAnswer.current) page.current?.scrollTo(0, page.current.scrollHeight)
+    if (following.current) page.current?.scrollTo(0, page.current.scrollHeight)
   }, [messages, error, request])
 
-  // A new chat replaces this one, so stop an answer that nobody can see.
+  // The server continues the answer, and shows it when this chat opens again.
   useEffect(() => () => request?.abort(), [request])
 
   // The owl is happy for a moment after each complete answer.
@@ -87,26 +95,36 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
     return () => clearTimeout(timer)
   }, [happy])
 
-  async function ask(history: Message[], content: string | null, edit = false) {
+  function ask(history: Message[], content: string | null, edit = false) {
+    read(history, (on, signal) =>
+      streamChat({ conversation_id: id, content, document_id: documentId, edit }, on, signal),
+    )
+  }
+
+  /** Show an answer while Xinra writes it. onMissing: there was nothing to show. */
+  async function read(
+    history: Message[],
+    start: (on: Parameters<typeof streamChat>[1], signal: AbortSignal) => Promise<void>,
+    onMissing?: () => void,
+  ) {
     const controller = new AbortController()
     let answer = ''
     let chatId = id
     const sources: Source[] = []
     setSearching(false)
-    followAnswer.current = true
+    following.current = true
     setError(null)
     setHappy(false)
     setEditing(false)
     setRequest(controller)
     setMessages(history)
     try {
-      await streamChat(
-        { conversation_id: id, content, document_id: documentId, edit },
+      await start(
         {
           started: (startedId) => {
             unsaved.current = null
             chatId = startedId
-            onStarted(startedId)
+            if (startedId !== id) onStarted(startedId)
           },
           token: (text) => {
             answer += text
@@ -121,7 +139,8 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
       setHappy(true)
       nameConversation(chatId!).then(onNamed, () => {}) // without a name, the first question stays
     } catch (e) {
-      setError(e as ChatError)
+      if (onMissing && !answer && !controller.signal.aborted) onMissing()
+      else setError(e as ChatError)
     }
     setRequest(null)
     input.current?.focus()
@@ -136,6 +155,11 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
     ask([...messages, { role: 'user', content }], content)
   }
 
+  function stop() {
+    request?.abort()
+    if (id) stopAnswer(id).catch(() => {}) // without a connection, the time limit stops it
+  }
+
   function retry() {
     ask(messages.slice(0, lastQuestion + 1), unsaved.current?.content ?? null, unsaved.current?.edit)
   }
@@ -147,7 +171,7 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
   }
 
   function scrollDown() {
-    followAnswer.current = true
+    following.current = true
     page.current?.scrollTo(0, page.current.scrollHeight)
   }
 
@@ -158,12 +182,13 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
   // Only the newest answer can be written again.
   const answer = messages.at(-1)?.role === 'assistant' ? messages.at(-1) : undefined
   const showAnswer = (message: Message) => (
-    <section className="group/answer">
+    <section className="group/answer relative">
       <h2 className="sr-only">Xinra</h2>
       <Answer content={message.content} sources={message.sources} oneBook={!!documentId} />
       {!(request && message === answer) && (
         <div
-          className={`mt-2 -ml-2 flex gap-0.5 transition-opacity ${message === answer ? '' : 'group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 pointer-fine:opacity-0'}`}
+          // The buttons of an older answer stand in the space below it.
+          className={`-ml-2 flex gap-0.5 transition-opacity ${message === answer ? 'mt-2' : 'absolute top-full group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 pointer-fine:opacity-0'}`}
         >
           <CopyButton name="Copy answer" text={() => copyText(message.content, message.sources)} />
           {message === answer && !error && (
@@ -184,14 +209,14 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
   const mood = request ? 'thinking' : happy ? 'happy' : draft ? 'listening' : 'awake'
 
   return (
-    <div className={`flex h-full flex-col ${empty ? 'justify-center' : ''}`}>
+    <div className={`flex h-full flex-col ${empty ? 'overflow-y-auto before:m-auto after:m-auto' : ''}`}>
       {empty ? (
         <div className={`${column} pb-7 text-center`}>
           <h2 className="title wrap-break-word">{book ? 'Ask about this book' : `${greeting()}, ${name}`}</h2>
           <p className="mt-2.5 text-base leading-6 text-soft">
             {book
               ? 'I search only this book. Click a source to open its page.'
-              : 'Ask me anything, or ask your books. I cannot search the web yet.'}
+              : 'What can I help you with?'}
           </p>
         </div>
       ) : (
@@ -199,15 +224,15 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
           ref={page}
           onScroll={({ currentTarget: el }) => {
             // Only a move up stops it. A fast answer can also grow by more than this before the event comes.
-            if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) followAnswer.current = true
-            else if (el.scrollTop < lastTop.current) followAnswer.current = false
+            if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) following.current = true
+            else if (el.scrollTop < lastTop.current) following.current = false
             lastTop.current = el.scrollTop
-            setScrolledUp(!followAnswer.current)
+            setScrolledUp(!following.current)
           }}
           // relative: the hidden headings are absolute, and without it they make the page around the chat longer.
           className="relative flex-1 overflow-y-auto py-8 [scrollbar-gutter:stable_both-edges]"
         >
-          <div className={`${column} flex flex-col gap-8`}>
+          <div className={`${column} flex flex-col gap-10 max-md:gap-12`}>
             {loading && !error && (
               <p role="status" className="text-soft">
                 Loading
@@ -216,12 +241,12 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
 
             {messages.map((message, index) =>
               message.role === 'user' ? (
-                <section key={index} className="flex flex-col items-end">
+                <section key={index} className="flex items-center justify-end gap-1">
                   <h2 className="sr-only">You</h2>
                   {editing && index === lastQuestion ? (
                     <EditQuestion content={message.content} onSave={edit} onCancel={() => setEditing(false)} />
                   ) : (
-                    <p className="max-w-[85%] rounded-[21px] rounded-br-md bg-bubble px-4 py-2.5 text-base leading-6 text-white wrap-break-word whitespace-pre-wrap">
+                    <p className="order-last max-w-[85%] rounded-[21px] rounded-br-md bg-bubble px-4 py-2.5 text-base leading-6 text-white wrap-break-word whitespace-pre-wrap">
                       {message.content}
                     </p>
                   )}
@@ -231,7 +256,7 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
                       onClick={() => setEditing(true)}
                       aria-label="Edit question"
                       title="Edit question"
-                      className="icon-button mt-1"
+                      className="icon-button"
                     >
                       <Icon name="edit" />
                     </button>
@@ -299,7 +324,7 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
             className="field-sizing-content max-h-48 min-h-9 flex-1 resize-none bg-transparent px-3 py-1.5 text-base leading-6 max-md:py-2.5 outline-none placeholder:text-muted"
           />
           {request ? (
-            <button type="button" onClick={() => request.abort()} aria-label="Stop" title="Stop" className={roundButton}>
+            <button type="button" onClick={stop} disabled={!id} aria-label="Stop" title="Stop" className={roundButton}>
               <Icon name="stop" />
             </button>
           ) : (
@@ -308,32 +333,13 @@ export default function Chat({ name, id, onStarted, onNamed, book, visible }: Pr
             </button>
           )}
         </div>
-        {!book && empty && books.length > 0 && (
-          <label className="mt-3 flex items-center justify-center gap-2 text-[13px] text-soft">
-            Search in
-            <select
-              value={chosenBook ?? ''}
-              onChange={({ target }) => setChosenBook(Number(target.value) || null)}
-              className="button min-w-0 max-w-72 truncate px-3 text-ink"
-            >
-              <option value="">All books</option>
-              {books.map(({ id, title }) => (
-                <option key={id} value={id}>
-                  {title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {!book && !empty && chosenBook && (
+        {!book && !empty && savedBook && (
           <p className="mt-2.5 truncate text-center text-xs text-soft">
-            This chat searches only {books.find(({ id }) => id === chosenBook)?.title ?? 'one book'}
+            This chat searches only one book
           </p>
         )}
-        <p className="mt-2.5 text-center text-xs text-muted">
-          Your messages, and the passages Xinra finds for them, go to an online AI provider. Xinra can make mistakes.
-        </p>
       </form>
+      {empty && children}
     </div>
   )
 }

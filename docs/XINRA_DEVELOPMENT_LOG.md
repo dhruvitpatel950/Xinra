@@ -6,6 +6,35 @@ What was built, why, what failed, and what is still unverified. Xinra was called
 
 ---
 
+## 2026-12-30: Xinra first, and the Agents page again
+
+- **Why:** the user saw that Xinra looked like a book app. The sidebar had a row and an owl for Books, the page around it became brown, the start page had a large book card, and the message box asked which book to search.
+- **Built:** the page **Agents** at `/agents`, with one row in the sidebar and one place in the bar of a phone. It lists Books, and the planned agents of the roadmap as "not built yet".
+- **Changed:** the sidebar is always steel blue. Only the page of an agent has the color of its owl. The book owl is no longer in the sidebar.
+- **Changed:** the start page has small cards of the same size: your last chat, your book, and your last note.
+- **Removed:** the choice of one book under the message box. The page of the book has the same chat. Old chats about one book still work.
+- **Decided:** no agent is the main one. This is now a rule in the blueprint. It replaces the decision of the same day to remove the Agents page.
+- **Tested:** the backend and frontend tests, and the three Chrome checks, in light and dark, also at 390 and 320 px.
+- **Not verified:** Firefox, Safari, a real phone, and the real model.
+
+## 2026-12-30: A reader, and a start page that knows you
+
+- **Why:** the user felt that something was missing. A look at the running app showed three reasons: the start page knew nothing about the user, the book page looked like two apps, and small things were not finished.
+- **Built, reader:** Xinra shows the PDF itself, in its own colors. It opens the book where you stopped, marks the passage of a source, searches in the full book, and lists the chapters. Select text to ask about it, or to add a note with its page.
+- **Built, start page:** a new chat shows the book to continue, your last chat, and your last note.
+- **Built, chat:** an answer continues when you leave the chat. If you come back early, you see it live. **Stop** still stops it.
+- **Built:** the browser keeps a note that is not saved. A new note gets the page that you read.
+- **Built:** the title and the author come from the PDF, if they are saved in it. Xinra never replaces a title that the user wrote. This is only for new uploads.
+- **Changed:** the sources of one chapter share one line. The text about the AI provider is only in Settings. Old chats get a name when you open them. Xinra knows the date.
+- **Repaired:** a chat opened 48 px above its end. The title bar appeared after the messages, and made the chat smaller.
+- **Decided:** a page that a source opens does not replace your place in the book, until you turn the page.
+- **Decided:** a passage can start on a later page than its source says, so the reader looks for the text on the next three pages.
+- **New package:** `pdfjs-dist` 6.5.438 (Apache-2.0), for the reader. The browser loads it only on a book page.
+- **Changed:** the database has two new columns, `documents.current_page` and `documents.read_at`. The MCP tool `list_documents` also returns `current_page`.
+- **Tested:** the backend and frontend tests, and Chrome with the real server, a book of 300 pages, and a fake model, in light and dark, also at 390 and 320 px.
+- **Not verified:** Firefox, Safari, a real phone, the real model, and scanned or very large PDFs.
+- **Known limits:** a running answer is known only in one process. The mark covers the full passage that the model received, not only the cited sentence.
+
 ## 2026-12-30: New sidebar, colors, and a place for the owl
 
 - **Why:** the sidebar had several ways to do the same thing, and the owl looked like a sticker on a grey page. The user chose the new design from a clickable mock-up.

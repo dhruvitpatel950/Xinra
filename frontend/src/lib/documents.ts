@@ -14,6 +14,8 @@ export type Document = {
   status: 'no_file' | 'uploaded' | 'processing' | 'ready' | 'failed'
   error_message: string | null
   page_count: number | null
+  current_page: number | null // where the user stopped reading
+  read_at: string | null
   structure_source: 'outline' | 'headings' | null
   sections: { title: string; page_start: number; page_end: number }[]
 }
@@ -58,7 +60,7 @@ export const addWishlistBook = (title: string, author: string) =>
 
 export const changeBook = (
   id: number,
-  change: Partial<Pick<Document, 'title' | 'author' | 'reading_status'>>,
+  change: Partial<Pick<Document, 'title' | 'author' | 'reading_status' | 'current_page'>>,
 ) => sendJson(`/${id}`, 'PATCH', change)
 
 /** The text behind a source of an answer. */
@@ -80,3 +82,15 @@ export const fileSize = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+
+/** The book to continue: the last one that the user read. */
+export function lastRead(books: Document[]): Document | undefined {
+  const started = books.filter(
+    (book) => book.status === 'ready' && book.reading_status !== 'read' && (book.reading_status === 'ongoing' || book.read_at),
+  )
+  const last = (book: Document) => book.read_at ?? book.created_at
+  return started.reduce<Document | undefined>(
+    (best, book) => (best && last(best) >= last(book) ? best : book),
+    undefined,
+  )
+}

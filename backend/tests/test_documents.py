@@ -43,7 +43,7 @@ def test_uploads_lists_and_deletes_a_pdf(client):
     assert response.status_code == 201
     assert set(document) == {
         "id", "title", "author", "reading_status", "file_size", "created_at", "status",
-        "error_message", "page_count", "structure_source", "sections",
+        "error_message", "page_count", "current_page", "read_at", "structure_source", "sections",
     }
     assert (document["title"], document["author"], document["reading_status"]) == ("मेरी book", "", "wishlist")
     assert document["file_size"] == 14
@@ -159,6 +159,16 @@ def test_changes_a_book(client):
     assert client.get(DOCUMENTS).json() == [changed]
 
 
+def test_remembers_the_page(client):
+    url = f"{DOCUMENTS}/{upload(client).json()['id']}"
+    book = client.patch(url, json={"title": "Dune"}).json()
+    assert (book["current_page"], book["read_at"]) == (None, None)
+    book = client.patch(url, json={"current_page": 80}).json()
+    assert book["current_page"] == 80 and book["read_at"]
+    for wrong in (0, None, 100_001):
+        assert client.patch(url, json={"current_page": wrong}).status_code == 422
+
+
 def test_shows_the_pdf(client):
     content = PDF + bytes(range(256)) * 10_000
     response = client.get(f"{DOCUMENTS}/{upload(client, content).json()['id']}/file")
@@ -170,4 +180,4 @@ def test_shows_the_pdf(client):
 
 @pytest.mark.parametrize("name", ["---.pdf", ".pdf", ""])
 def test_every_book_has_a_title(name):
-    assert documents._title(name)
+    assert documents.ingestion.file_title(name)

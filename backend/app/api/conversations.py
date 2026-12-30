@@ -2,9 +2,10 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 from app.api.auth import CurrentUser
+from app.orchestrator import answers
 from app.services import conversations, titles
 
 router = APIRouter(prefix="/api/v1/conversations")
@@ -46,6 +47,8 @@ class Source(BaseModel):
 
 
 class Message(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     role: Literal["user", "assistant"]
     content: str
     status: Literal["complete", "incomplete"]
@@ -53,7 +56,10 @@ class Message(BaseModel):
 
 
 class Conversation(ConversationSummary):
+    model_config = ConfigDict(from_attributes=True)
+
     messages: list[Message]
+    answering: bool = False  # Xinra writes an answer now
 
 
 @router.get("")
@@ -68,10 +74,13 @@ async def list_conversations(
 
 @router.get("/{conversation_id}")
 async def get_conversation(conversation_id: int, user: CurrentUser) -> Conversation:
+    # Before the messages: an answer that ends now is then complete in them, or its stream is gone.
+    answering = answers.find(user.id, conversation_id) is not None
     try:
-        return await conversations.get(user.id, conversation_id)
+        found = await conversations.get(user.id, conversation_id)
     except conversations.NotFound:
         raise HTTPException(404, "This chat does not exist.") from None
+    return Conversation.model_validate(found).model_copy(update={"answering": answering})
 
 
 @router.patch("/{conversation_id}", status_code=204)
@@ -95,6 +104,7 @@ async def name_conversation(conversation_id: int, user: CurrentUser) -> None:
 
 @router.delete("/{conversation_id}", status_code=204)
 async def delete_conversation(conversation_id: int, user: CurrentUser) -> None:
+    await answers.stop(user.id, conversation_id)
     try:
         await conversations.remove(user.id, conversation_id)
     except conversations.NotFound:

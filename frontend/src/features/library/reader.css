@@ -1,0 +1,7 @@
+/* In a layer, so the styles of Xinra win. */
+@import 'pdfjs-dist/web/pdf_viewer.css' layer(components);
+
+.textLayer span.cited {
+  border-radius: 2px;
+  background: rgb(222 160 90 / 0.28);
+}

@@ -14,7 +14,7 @@ from app.services.knowledge import extract, ingestion
 from test_documents import DOCUMENTS, empty_library, stored, upload  # noqa: F401
 
 
-def make_pdf(pages, outline=()):
+def make_pdf(pages, outline=(), info=""):
     """Build a PDF. A page is a list of (size, text). The outline is a list of (title, page)."""
     first_page, first_mark = 4, 4 + 2 * len(pages)
     objects = [
@@ -36,6 +36,7 @@ def make_pdf(pages, outline=()):
             objects.append(
                 f"<</Title({title})/Parent {first_mark} 0 R{following}/Dest[{first_page + 2 * (page - 1)} 0 R/Fit]>>"
             )
+    objects.append(f"<<{info}>>")
     body, offsets = b"%PDF-1.7\n", []
     for number, item in enumerate(objects, 1):
         offsets.append(len(body))
@@ -43,7 +44,7 @@ def make_pdf(pages, outline=()):
     table = "".join(f"{offset:010} 00000 n \n" for offset in offsets)
     size = len(objects) + 1
     return body + (
-        f"xref\n0 {size}\n0000000000 65535 f \n{table}trailer<</Size {size}/Root 1 0 R>>\nstartxref\n{len(body)}\n%%EOF"
+        f"xref\n0 {size}\n0000000000 65535 f \n{table}trailer<</Size {size}/Root 1 0 R/Info {size - 1} 0 R>>\nstartxref\n{len(body)}\n%%EOF"
     ).encode()
 
 
@@ -375,3 +376,23 @@ def test_book_without_a_readable_page_has_no_cover(client):
     wishlist = client.post(f"{DOCUMENTS}/wishlist", json={"title": "Later"}).json()["id"]
     assert [client.get(f"{DOCUMENTS}/{book}/cover").status_code for book in (broken, wishlist)] == [404, 404]
     assert len(stored()) == 1
+
+
+def named(title, author):
+    return make_pdf([[(10, "Loops in a book.")]], info=f"/Title({title})/Author({author})")
+
+
+def test_uses_the_name_that_is_saved_in_the_pdf(client):
+    book = process(client, named("The Habit Book", "Asha Rao"))
+    assert (book["title"], book["author"]) == ("The Habit Book", "Asha Rao")
+
+    for junk in ("Microsoft Word - draft", "final.docx", "untitled", "978-1", "x" * 400):
+        book = process(client, named(junk, "Unknown"))
+        assert (book["title"], book["author"]) == ("book", "")
+
+
+def test_keeps_the_name_that_the_user_wrote(client):
+    content = named("The Habit Book", "Asha Rao")
+    book = upload(client, content).json()
+    client.patch(f"{DOCUMENTS}/{book['id']}", json={"title": "Mine"})
+    assert process(client, content)["title"] == "Mine"

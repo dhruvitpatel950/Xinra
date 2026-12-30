@@ -194,8 +194,3 @@
 @utility citation {
   @apply mx-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-md bg-fill-strong px-1 align-[1px] text-xs leading-none font-semibold text-tint tabular-nums no-underline transition-colors hover:bg-tint hover:text-on-tint;
 }
-
-/* The numbers match the citations in the answer. */
-@utility sources {
-  @apply mt-1 list-inside list-decimal space-y-1 text-[13px] leading-5 wrap-anywhere text-soft marker:tabular-nums;
-}

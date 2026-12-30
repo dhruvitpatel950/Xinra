@@ -7,6 +7,7 @@ from app.api.auth import CurrentUser
 from app.services import documents, notes
 
 router = APIRouter(prefix="/api/v1/documents/{document_id}/notes")
+all_books = APIRouter(prefix="/api/v1/notes")
 
 
 class NewNote(BaseModel):
@@ -22,6 +23,19 @@ class NewNote(BaseModel):
 
 class Note(NewNote):
     id: int
+
+
+class LatestNote(Note):
+    document_id: int
+    document: str
+
+
+@all_books.get("/latest")
+async def latest_note(user: CurrentUser) -> LatestNote | None:
+    if not (found := await notes.latest(user.id)):
+        return None
+    note, title = found
+    return LatestNote(**note.model_dump(), document=title)
 
 
 @router.get("")

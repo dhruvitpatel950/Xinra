@@ -1,7 +1,9 @@
 import asyncio
 import json
 import logging
+import re
 import sys
+from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from anyio.to_thread import run_sync
@@ -116,6 +118,11 @@ async def _extract(path: str) -> dict:
     return {"error": UNREADABLE} if output is None else json.loads(output)
 
 
+def file_title(filename: str) -> str:
+    """Return "my book" for "my-book.pdf"."""
+    return re.sub(r"[-_\s\x00-\x1f\x7f]+", " ", Path(filename).stem).strip() or "Untitled"
+
+
 async def _save(document_id: int, result: dict) -> list[Chunk]:
     """Replace the chapters and the chunks of a document. Return the new chunks."""
     async with database.session() as session:
@@ -124,6 +131,10 @@ async def _save(document_id: int, result: dict) -> list[Chunk]:
             return []  # deleted during the work
         document.page_count = result["page_count"]
         document.structure_source = result["structure_source"]
+        # The PDF often knows its name better than the file. Never replace what the user wrote.
+        if document.title == file_title(document.original_filename):
+            document.title = result["title"] or document.title
+            document.author = document.author or result["author"]
         for table in (Chunk, Section):
             await session.exec(delete(table).where(table.document_id == document_id))
         sections = [Section(document_id=document_id, **section) for section in result["sections"]]

@@ -8,7 +8,7 @@ from test_chat import events, fake_model
 
 from app.adapters import database, openai_chat
 from app.adapters.database import Conversation, Message, ModelCall, User
-from app.orchestrator import chat
+from app.orchestrator import answers, chat
 from app.services import conversations as service
 
 CONVERSATIONS = "/api/v1/conversations"
@@ -155,6 +155,64 @@ def test_stopped_answer_keeps_its_text_but_not_after_a_retry(client, monkeypatch
     assert saved(client, asyncio.run(stop(True)))[1:] == [("assistant", "", "incomplete")]
 
 
+def slow_model(monkeypatch):
+    """Answer the first half, then wait for go.set()."""
+    go = asyncio.Event()
+
+    async def stream_reply(instructions, history, **options):
+        yield "Half "
+        await go.wait()
+        yield "done"
+
+    use_model(monkeypatch, stream_reply)
+    return go
+
+
+async def leave_early(content="Hello"):
+    """Ask, read the first words, then leave. Return the run and the conversation ID."""
+    turn = await service.start_turn(1, None, content)
+    run = answers.start(turn, User(id=1, display_name="Asha"))
+    async for event, _ in run.follow():
+        if event == "token":
+            break
+    return run, turn.conversation_id
+
+
+def test_answer_continues_when_the_user_leaves(client, monkeypatch, db):
+    async def check():
+        go = slow_model(monkeypatch)
+        _, chat_id = await leave_early()
+        assert answers.find(2, chat_id) is None  # another user
+        again = answers.find(1, chat_id).follow()  # the user opens the chat again
+        seen = [await anext(again), await anext(again)]
+        go.set()
+        seen += [event async for event in again]
+        assert answers.find(1, chat_id) is None
+        return chat_id, seen
+
+    chat_id, seen = asyncio.run(check())
+    assert [event for event, _ in seen] == ["message_started", "token", "token", "message_completed"]
+    assert saved(client, chat_id)[1] == ("assistant", "Half done", "complete")
+    assert client.get(f"{CONVERSATIONS}/{chat_id}").json()["answering"] is False
+    assert client.get(f"/api/v1/chat/{chat_id}").status_code == 404
+    assert client.post(f"/api/v1/chat/{chat_id}/stop").status_code == 204  # nothing to stop
+
+
+def test_stop_and_shutdown_save_the_text(client, monkeypatch, db):
+    async def check(stop):
+        slow_model(monkeypatch)
+        run, chat_id = await leave_early()
+        await answers.stop(2, chat_id)  # another user cannot stop it
+        assert answers.find(1, chat_id) is run
+        await stop(chat_id)
+        assert answers.find(1, chat_id) is None
+        return chat_id
+
+    for stop in (lambda chat_id: answers.stop(1, chat_id), lambda _: answers.stop_all()):
+        chat_id = asyncio.run(check(stop))
+        assert saved(client, chat_id)[1] == ("assistant", "Half ", "incomplete")
+
+
 def test_delete_removes_messages_but_keeps_costs(client, monkeypatch, db):
     fake_model(monkeypatch, "ok")
     chat_id = send(client, "Hello")
@@ -241,6 +299,17 @@ def test_names_a_chat_by_its_subject_only_once(client, monkeypatch, db):
     client.post(path)
     assert (titles(client), calls) == (["Sleep of cats"], [])
     assert client.post(f"{CONVERSATIONS}/{chat_id + 1}/title").status_code == 404
+
+
+def test_names_a_long_chat_by_its_newest_messages(client, monkeypatch, db):
+    fake_model(monkeypatch, "ok")
+    chat_id = send(client, "hi")
+    for n in range(4):
+        send(client, f"question {n}", chat_id)
+    calls = fake_model(monkeypatch, "Questions")
+    client.post(f"{CONVERSATIONS}/{chat_id}/title")
+    assert titles(client) == ["Questions"]
+    assert "question 3" in str(calls) and "question 0" not in str(calls)
 
 
 def test_title_never_replaces_the_name_of_the_user(client, monkeypatch, db):

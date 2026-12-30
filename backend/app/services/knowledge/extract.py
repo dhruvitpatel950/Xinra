@@ -72,6 +72,8 @@ def read(path: str) -> dict:
         source, starts = None, []
     section_starts = [page for _, page in starts]
     return {
+        "title": _about(pdf, "Title"),
+        "author": _about(pdf, "Author"),
         "page_count": len(pdf),
         "structure_source": source,
         "sections": [
@@ -80,6 +82,14 @@ def read(path: str) -> dict:
         ],
         "chunks": chunk(blocks(pages, section_starts), section_starts),
     }
+
+
+def _about(pdf: pypdfium2.PdfDocument, key: str) -> str:
+    """Return the title or the author that is saved in the PDF, or "" if a program wrote it."""
+    text = " ".join(_clean(pdf.get_metadata_value(key)).replace("\x7f", "").split())
+    junk = r"microsoft word|(untitled|unknown)\W*\d*$|.*\.(docx?|pdf|indd|qxd|tex|dvi)$|[^a-z]*$"
+    is_junk = len(text) > 300 or (text.isascii() and re.match(junk, text, re.IGNORECASE))
+    return "" if is_junk else text
 
 
 def _clean(text: str) -> str:

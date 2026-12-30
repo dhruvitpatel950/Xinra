@@ -39,3 +39,16 @@ def test_cannot_use_notes_of_another_user(client, db):
         assert client.put(address, json={"text": "Changed"}).status_code == 404
         assert client.delete(address).status_code == 404
     assert db.scalars(select(Note.text)).all() == ["Secret"]
+
+
+def test_returns_the_newest_note_of_all_books(client, db):
+    assert client.get("/api/v1/notes/latest").json() is None
+    books = [client.post(f"{DOCUMENTS}/wishlist", json={"title": title}).json()["id"] for title in ("Dune", "Emma")]
+    for book, text in zip(books, ("Old", "New")):
+        client.post(f"{DOCUMENTS}/{book}/notes", json={"text": text, "page": 3})
+    latest = client.get("/api/v1/notes/latest").json()
+    assert (latest["text"], latest["page"], latest["document"], latest["document_id"]) == ("New", 3, "Emma", books[1])
+
+    other = db.scalar(insert(User).values(display_name="Other").returning(User.id))
+    db.execute(update(Document).values(user_id=other))
+    assert client.get("/api/v1/notes/latest").json() is None

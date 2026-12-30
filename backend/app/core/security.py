@@ -14,7 +14,7 @@ CONTENT_SECURITY_POLICY = (
 class WebApp(StaticFiles):
     def lookup_path(self, path: str):
         # These are screens of the same web app, not files.
-        is_screen = re.fullmatch(r"settings|usage|library(/\d+)?|chat/\d+", path)
+        is_screen = re.fullmatch(r"agents|settings|usage|library(/\d+)?|chat/\d+", path)
         return super().lookup_path("index.html" if is_screen else path)
 
     def file_response(self, *args, **kwargs):

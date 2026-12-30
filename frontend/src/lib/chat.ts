@@ -14,6 +14,7 @@ export type Message = { role: 'user' | 'assistant'; content: string; sources?: S
 export type ConversationSummary = { id: number; title: string; document_id: number | null; pinned: boolean; updated_at: string }
 export type Conversation = ConversationSummary & {
   messages: (Message & { status: 'complete' | 'incomplete' })[]
+  answering: boolean // Xinra writes an answer now
 }
 
 export class ChatError extends Error {
@@ -74,15 +75,13 @@ export function recentChats(chats: ConversationSummary[], count = 7): [string, C
 export const pages = ({ page_start, page_end }: Source) =>
   page_start === page_end ? `page ${page_start}` : `pages ${page_start}–${page_end}`
 
-/** Put the sources under their documents. Each one keeps its number from the answer. */
+/** Put the sources under their documents and chapters. Each one keeps its number from the answer. */
 export function groupSources(sources: Source[]) {
-  const groups = new Map<number, { document: string; items: { number: number; source: Source }[] }>()
-  sources.forEach((source, index) => {
-    const group = groups.get(source.document_id) ?? { document: source.document, items: [] }
-    group.items.push({ number: index + 1, source })
-    groups.set(source.document_id, group)
-  })
-  return [...groups.values()]
+  const numbered = sources.map((source, index) => ({ number: index + 1, source }))
+  return [...Map.groupBy(numbered, ({ source }) => source.document_id).values()].map((items) => ({
+    document: items[0].source.document,
+    chapters: [...Map.groupBy(items, ({ source }) => source.section)].map(([title, items]) => ({ title, items })),
+  }))
 }
 
 /** The answer as text for another program, with its sources. */
@@ -92,28 +91,40 @@ export function copyText(content: string, sources: Source[] = []): string {
   return list.length ? `${text}\n\nSources\n${list.join('\n')}` : text
 }
 
+type OnEvent = {
+  started: (conversationId: number) => void
+  token: (text: string) => void
+  source: (source: Source) => void
+  tool: () => void
+}
+
 /**
  * Send a message, and call a function for each event of the answer.
+ * The answer continues on the server when the signal stops this request. stopAnswer ends it.
  * Without an ID, Xinra starts a new conversation. A document ID limits it to one book. Without content, it answers the last question again. An edit replaces the last question.
  */
-export async function streamChat(
+export const streamChat = (
   message: { conversation_id: number | null; content: string | null; document_id?: number; edit?: boolean },
-  on: {
-    started: (conversationId: number) => void
-    token: (text: string) => void
-    source: (source: Source) => void
-    tool: () => void
-  },
+  on: OnEvent,
   signal: AbortSignal,
-): Promise<void> {
+) =>
+  readAnswer(
+    '/api/v1/chat',
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(message), signal },
+    on,
+    signal,
+  )
+
+/** Show an answer that Xinra writes now, from its start. */
+export const followAnswer = (id: number, on: OnEvent, signal: AbortSignal) =>
+  readAnswer(`/api/v1/chat/${id}`, { signal }, on, signal)
+
+export const stopAnswer = (id: number) => api(`/api/v1/chat/${id}/stop`, { method: 'POST' })
+
+async function readAnswer(path: string, options: RequestInit, on: OnEvent, signal: AbortSignal): Promise<void> {
   let completed = false
   try {
-    const response = await api('/api/v1/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(message),
-      signal,
-    })
+    const response = await api(path, options)
     if (!response.ok || !response.body) {
       throw new ChatError(`Xinra could not accept the message (error ${response.status}).`)
     }

@@ -98,6 +98,7 @@ class DocumentInfo(BaseModel):
     status: str
     error_message: str | None
     page_count: int | None
+    current_page: int | None
 
 
 class Section(BaseModel):
@@ -126,7 +127,7 @@ Id = Annotated[int, Field(ge=1, lt=2**63)]
 async def list_documents() -> list[DocumentInfo]:
     """List the user's books and other documents, newest first.
 
-    The reading status is wishlist, ongoing, or read. Only documents with the status "ready" are searchable.
+    The reading status is wishlist, ongoing, or read. The current page is where the user stopped reading. Only documents with the status "ready" are searchable.
     """
     return [DocumentInfo.model_validate(item) for item in await documents.list_all(_user())]
 

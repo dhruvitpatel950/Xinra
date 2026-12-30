@@ -1,9 +1,8 @@
 import asyncio
 import hashlib
-import re
 from collections.abc import Iterator, Sequence
+from datetime import UTC, datetime
 from io import BytesIO
-from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import BinaryIO
 from uuid import uuid4
@@ -53,11 +52,6 @@ async def _find(user_id: int, checksum: str) -> Document | None:
         return found.one_or_none()
 
 
-def _title(filename: str) -> str:
-    """Return "my book" for "my-book.pdf"."""
-    return re.sub(r"[-_\s\x00-\x1f\x7f]+", " ", Path(filename).stem).strip() or "Untitled"
-
-
 async def _lock(session: AsyncSession, user_id: int, document_id: int) -> Document:
     """Return the document, and stop other changes to it until the session ends."""
     found = await session.exec(
@@ -88,7 +82,7 @@ async def add(
     try:
         async with database.session() as session:
             if document_id is None:
-                document = Document(user_id=user_id, title=_title(name), sections=[])
+                document = Document(user_id=user_id, title=ingestion.file_title(name), sections=[])
                 session.add(document)
             else:
                 document = await _lock(session, user_id, document_id)
@@ -122,12 +116,14 @@ async def add_without_file(user_id: int, title: str, author: str) -> Document:
     return document
 
 
-async def change(user_id: int, document_id: int, values: dict[str, str]) -> Document:
-    """Change the title, the author, or the reading status."""
+async def change(user_id: int, document_id: int, values: dict[str, str | int]) -> Document:
+    """Change the title, the author, the reading status, or the current page."""
     async with database.session() as session:
         document = await _lock(session, user_id, document_id)
         for name, value in values.items():
             setattr(document, name, value)
+        if "current_page" in values:
+            document.read_at = datetime.now(UTC)
         await session.commit()
         return document
 

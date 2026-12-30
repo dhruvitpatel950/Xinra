@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './components/Icon'
+import Agents from './features/agents/Agents'
 import Chat from './features/chat/Chat'
+import Home from './features/chat/Home'
 import Book, { type OpenBook } from './features/library/Book'
 import Library from './features/library/Library'
 import Login from './features/login/Login'
@@ -19,16 +21,17 @@ import {
 import { bookPath, follow, go, readBookPath } from './lib/navigation'
 import { place } from './lib/place'
 
-type Screen = 'chat' | 'library' | 'settings' | 'usage'
+type Screen = 'chat' | 'agents' | 'library' | 'settings' | 'usage'
 
 const titles = {
   chat: 'Xinra',
+  agents: 'Agents | Xinra',
   library: 'Books | Xinra',
   settings: 'Settings | Xinra',
   usage: 'Usage | Xinra',
 }
 const currentScreen = () =>
-  (location.pathname.match(/^\/(library|settings|usage)(\/|$)/)?.[1] ?? 'chat') as Screen
+  (location.pathname.match(/^\/(agents|library|settings|usage)(\/|$)/)?.[1] ?? 'chat') as Screen
 const chatId = () => Number(location.pathname.match(/^\/chat\/(\d+)\/?$/)?.[1]) || null
 const chatPath = (id: number | null) => (id ? `/chat/${id}` : '/')
 
@@ -41,6 +44,7 @@ function nextBook(open: OpenBook | null): OpenBook | null {
   return {
     id: place.id,
     page: place.page ?? same?.page ?? null,
+    chunk: place.page ? place.chunk : (same?.chunk ?? null),
     visit: (open?.visit ?? 0) + (!same || place.page ? 1 : 0),
     chat: sameChat ? same.chat : { number: (open?.chat.number ?? 0) + 1, id: place.chat },
   }
@@ -185,6 +189,7 @@ function Workspace({ name }: User) {
     }
   }
 
+  const inAgents = screen === 'agents' || screen === 'library'
   const inSettings = screen === 'settings' || screen === 'usage'
   const title = conversations.find(({ id }) => id === chat.id)?.title
   const groups: [string, ConversationSummary[]][] = found
@@ -195,7 +200,7 @@ function Workspace({ name }: User) {
 
   return (
     <div
-      className={`flex h-dvh flex-col bg-window text-ink transition-colors duration-300 motion-reduce:transition-none md:flex-row ${screen === 'library' ? 'bronze' : ''}`}
+      className="flex h-dvh flex-col bg-window text-ink md:flex-row"
     >
       <title>{titles[screen]}</title>
 
@@ -240,11 +245,10 @@ function Workspace({ name }: User) {
           </button>
         </div>
 
-        {/* Each agent has one row, with its own owl. */}
-        <nav aria-label="Agents" className="mt-2.5 max-md:hidden">
-          <a {...link('/library', screen === 'library')} title="Books" className={`sidebar-row h-10 text-[15px] ${small ? 'justify-center' : ''}`}>
-            <img src="/owl-bronze.svg" alt="" className="size-6 shrink-0" />
-            <span className={small ? 'sr-only' : ''}>Books</span>
+        <nav aria-label="Main" className="mt-2.5 max-md:hidden">
+          <a {...link('/agents', inAgents)} title="Agents" className={`sidebar-row h-10 text-[15px] ${small ? 'justify-center' : ''}`}>
+            <Icon name="agents" />
+            <span className={small ? 'sr-only' : ''}>Agents</span>
           </a>
         </nav>
 
@@ -334,10 +338,13 @@ function Workspace({ name }: User) {
         </div>
       </header>
 
-      <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-sheet transition-colors duration-300 motion-reduce:transition-none md:m-2.5 md:rounded-[22px] md:border md:border-line md:shadow-field">
+      {/* Only the page has the color of its agent. The frame around it is always Xinra. */}
+      <div
+        className={`relative min-h-0 min-w-0 flex-1 overflow-hidden bg-sheet text-ink transition-colors duration-300 motion-reduce:transition-none md:m-2.5 md:rounded-[22px] md:border md:border-line md:shadow-field ${screen === 'library' ? 'bronze' : ''}`}
+      >
         {/* The chat stays in the page, so its messages and scroll position are not lost. */}
         <main className={`absolute inset-0 flex flex-col ${screen === 'chat' ? '' : 'invisible'}`}>
-          <div className={`flex h-12 shrink-0 items-center px-1.5 md:px-6 ${title ? '' : 'md:sr-only'}`}>
+          <div className={`flex h-12 shrink-0 items-center px-1.5 md:px-6 ${title || chat.id ? '' : 'md:sr-only'}`}>
             <button type="button" popoverTarget="sidebar" aria-label="Chats" className="icon-button text-tint md:hidden">
               <Icon name="list" />
             </button>
@@ -347,12 +354,16 @@ function Workspace({ name }: User) {
             </button>
           </div>
           <div className="min-h-0 flex-1">
-            <Chat key={chat.number} name={name} id={chat.id} onStarted={started} onNamed={loadList} visible={screen === 'chat'} />
+            <Chat key={chat.number} name={name} id={chat.id} onStarted={started} onNamed={loadList}>
+              <Home visible={screen === 'chat'} lastChat={conversations[0]} />
+            </Chat>
           </div>
         </main>
         {screen !== 'chat' && (
           <div className="absolute inset-0 overflow-y-auto">
-            {screen === 'usage' ? (
+            {screen === 'agents' ? (
+              <Agents />
+            ) : screen === 'usage' ? (
               <Usage />
             ) : screen === 'settings' ? (
               <Settings name={name} />
@@ -384,9 +395,9 @@ function Workspace({ name }: User) {
           <Icon name="chat" />
           Chat
         </a>
-        <a {...link('/library', screen === 'library')} className="tab">
-          <Icon name="library" />
-          Books
+        <a {...link('/agents', inAgents)} className="tab">
+          <Icon name="agents" />
+          Agents
         </a>
         <a {...link('/settings', inSettings)} className="tab">
           <Icon name="person" />

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Back from '../../components/Back'
 import Owl from '../../components/Owl'
 import {
   addWishlistBook,
@@ -41,8 +42,9 @@ export default function Library() {
   }
 
   return (
-    <main className="mx-auto max-w-[800px] px-4 py-6 md:px-8 md:py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto max-w-[1040px] px-4 py-6 md:px-8 md:py-10">
+      <Back to="/agents">Agents</Back>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
         <h1 className="title">Books</h1>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setAdding(true)} className="button">
@@ -98,7 +100,7 @@ export default function Library() {
               {filter === 'all' ? 'No books yet' : `No books in ${filters[filter]}`}
             </p>
           ) : (
-            <ul className="group-box relative grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-5 gap-y-8 p-6 max-md:grid-cols-2 max-md:p-4">
+            <ul className="group-box relative grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-x-5 gap-y-8 p-6 max-md:grid-cols-2 max-md:p-4">
               {books.map((book) => (
                 <li key={book.id} className="flex flex-col items-start gap-2.5">
                   <a href={bookPath(book.id)} onClick={follow} className="group w-full">

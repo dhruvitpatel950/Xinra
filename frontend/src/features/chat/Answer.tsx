@@ -8,8 +8,8 @@ import { bookPath, follow } from '../../lib/navigation'
 import Passage, { type Cited } from './Passage'
 
 // A model can write this address too, but it only opens a page of a book.
-const CITATION = /^\/library\/\d+\?page=\d+#source$/
-const sourcePath = ({ document_id, page_start }: Source) => bookPath(document_id, page_start)
+const CITATION = /^\/library\/\d+\?page=\d+(&chunk=\d+)?#source$/
+const sourcePath = ({ document_id, page_start, chunk_id }: Source) => bookPath(document_id, page_start, null, chunk_id)
 const plugins = [remarkGfm]
 const htmlPlugins = [rehypeHighlight]
 
@@ -111,21 +111,25 @@ export default memo(function Answer({ content, sources = [], oneBook }: Props) {
       {sources.length > 0 && (
         <>
           <h3 className="mt-5 text-[13px] leading-5 font-medium text-soft">Sources</h3>
-          {groupSources(sources).map(({ document, items }) => (
-            <div key={items[0].number} className="mt-2 flex w-fit max-w-full gap-3 rounded-2xl bg-fill py-2.5 pr-4 pl-3">
+          {groupSources(sources).map(({ document, chapters }) => (
+            <div key={chapters[0].items[0].number} className="mt-2 flex w-fit max-w-full gap-3 rounded-2xl bg-fill py-2.5 pr-4 pl-3">
               <img src="/owl-bronze.svg" alt="" className="size-7 shrink-0" />
               <div className="min-w-0">
                 {!oneBook && <p className="text-sm leading-5 font-semibold wrap-anywhere">{document}</p>}
-                <ol className="sources">
-                  {items.map(({ number, source }) => (
-                    <li key={number} value={number}>
-                      <a href={sourcePath(source)} onClick={follow} className="underline-offset-4 hover:underline">
-                        {pages(source)}
-                      </a>
-                      {source.section && <span className="text-muted"> · {source.section}</span>}
-                    </li>
-                  ))}
-                </ol>
+                {chapters.map(({ title, items }) => (
+                  <div key={items[0].number} className="mt-1 text-[13px] leading-5 wrap-anywhere text-soft">
+                    {title && <p className="text-muted">{title}</p>}
+                    <ul className="flex flex-wrap gap-x-3.5 gap-y-1 tabular-nums">
+                      {items.map(({ number, source }) => (
+                        <li key={number}>
+                          <a href={sourcePath(source)} onClick={follow} className="underline-offset-4 hover:underline">
+                            {number}. {pages(source)}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
             </div>
           ))}

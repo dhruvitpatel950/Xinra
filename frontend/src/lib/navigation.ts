@@ -13,8 +13,9 @@ export function follow(event: MouseEvent<HTMLAnchorElement>) {
   go(event.currentTarget.getAttribute('href')!)
 }
 
-export function bookPath(id: number, page?: number | null, chat?: number | null): string {
-  const query = [page && `page=${page}`, chat && `chat=${chat}`].filter(Boolean).join('&')
+/** A chunk is the passage to mark on the page. */
+export function bookPath(id: number, page?: number | null, chat?: number | null, chunk?: number | null): string {
+  const query = [page && `page=${page}`, chunk && `chunk=${chunk}`, chat && `chat=${chat}`].filter(Boolean).join('&')
   return `/library/${id}${query && `?${query}`}`
 }
 
@@ -24,5 +25,5 @@ export function readBookPath({ pathname, search }: { pathname: string; search: s
   if (!id) return null
   const query = new URLSearchParams(search)
   const number = (name: string) => (/^\d+$/.test(query.get(name) ?? '') && Number(query.get(name))) || null
-  return { id, page: number('page'), chat: number('chat') }
+  return { id, page: number('page'), chat: number('chat'), chunk: number('chunk') }
 }

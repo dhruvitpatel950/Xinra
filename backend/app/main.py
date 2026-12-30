@@ -14,6 +14,7 @@ from app.adapters.search_index import SearchIndexError
 from app.api import auth, chat, conversations, costs, documents, notes, settings, summaries
 from app.core.security import WebApp, reject_foreign_origin
 from app.mcp_server.server import LoginToken, server
+from app.orchestrator import answers
 from app.services.knowledge import ingestion
 
 WEB_FILES = Path(__file__).parents[2] / "frontend" / "dist"
@@ -27,6 +28,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     worker = asyncio.create_task(ingestion.run())
     yield
+    await answers.stop_all()
     worker.cancel()
     await asyncio.gather(worker, return_exceptions=True)  # this also stops a running extraction
 
@@ -36,6 +38,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 app.include_router(auth.router)
 for module in (chat, conversations, costs, documents, notes, settings, summaries):
     app.include_router(module.router, dependencies=[Depends(auth.current_user)])
+app.include_router(notes.all_books, dependencies=[Depends(auth.current_user)])
 # The dependencies above do not protect MCP tools, so this needs its own login check.
 app.mcp(auth=LoginToken()).mount(server)
 

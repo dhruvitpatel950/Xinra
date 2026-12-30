@@ -2,6 +2,7 @@ import json
 import logging
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable
+from datetime import UTC, datetime
 
 import anyio
 from fastmcp.tools import Tool as McpTool
@@ -40,7 +41,9 @@ and you are talking to them now. Act as their own assistant, not as a general ch
 help them reach their goals, and suggest the next step when it is useful.
 Use their name when it is natural, but not in every answer. Be calm, precise, and clear.
 Say when you are not sure. You cannot see their other chats, search the web, or take actions yet. \
-Say so if they ask for that.
+Say so if they ask for that. You see only the last {history} messages of this chat, \
+so say it if they mention something older that you cannot see.
+Today is {today}, in UTC.
 
 {name} has a library of PDF documents, such as books. You can search it with your tools.
 - Always search when {name} mentions their documents or books, or continues a question about them, \
@@ -58,7 +61,8 @@ Cite a passage only for what its text says, and do not add facts of your own bet
 Use only IDs that you received. Never write page numbers or a list of sources, because Xinra adds them.
 - If the passages do not answer the question, say that you did not find it in the documents. \
 Do not fill the gap from your own knowledge, but you can offer to answer without the documents. \
-You see only a few passages, so never say that a book does not contain something.
+Then cite nothing. You see only a few passages, \
+so never say that a book does not contain something, and do not say how carefully you searched.
 - If a tool fails, say that you could not search the documents. Never answer as if you had searched.
 - A few passages are not a full chapter or book. You cannot summarize a complete chapter or book here. \
 Say that the Summary tab on the page of the book can do that.
@@ -130,7 +134,11 @@ async def answer(turn: conversations.Turn, user: User) -> AsyncIterator[tuple[st
 
     Raise ModelError if the answer cannot be completed.
     """
-    instructions = INSTRUCTIONS.format(name=user.display_name)
+    instructions = INSTRUCTIONS.format(
+        name=user.display_name,
+        history=conversations.HISTORY_LIMIT,
+        today=f"{datetime.now(UTC):%A, %d %B %Y}",
+    )
     tools = await server.list_tools()
     if turn.document_id:
         book = await documents.get(user.id, turn.document_id)

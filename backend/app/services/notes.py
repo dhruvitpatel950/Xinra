@@ -30,6 +30,19 @@ async def list_all(user_id: int, document_id: int) -> Sequence[Note]:
         return found.all()
 
 
+async def latest(user_id: int) -> tuple[Note, str] | None:
+    """Return the newest note of the user, with the title of its book."""
+    async with database.session() as session:
+        found = await session.exec(
+            select(Note, Document.title)
+            .join(Document)
+            .where(Document.user_id == user_id)
+            .order_by(col(Note.id).desc())
+            .limit(1)
+        )
+        return found.one_or_none()
+
+
 async def add(user_id: int, document_id: int, text: str, page: int | None) -> Note:
     await documents.get(user_id, document_id)
     note = Note(document_id=document_id, text=text, page=page)

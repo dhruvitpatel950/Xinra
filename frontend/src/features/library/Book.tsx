@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import Back from '../../components/Back'
 import Icon from '../../components/Icon'
 import {
   addFile,
@@ -6,7 +7,6 @@ import {
   deleteDocument,
   type Document,
   fileSize,
-  fileUrl,
   isWaiting,
   retryDocument,
 } from '../../lib/documents'
@@ -14,13 +14,17 @@ import { bookPath, follow } from '../../lib/navigation'
 import Chat from '../chat/Chat'
 import { BookForm, StatusSelect, UploadButton } from './controls'
 import Notes from './Notes'
+import type { Quote } from './Reader'
 import Summary from './Summary'
 import { useDocuments } from './useDocuments'
+
+const Reader = lazy(() => import('./Reader')) // it is large, and only this page needs it
 
 /** A new visit opens the page again, also if it is the same page. A new chat number opens another chat. */
 export type OpenBook = {
   id: number
   page: number | null
+  chunk: number | null // the passage to mark on the page
   visit: number
   chat: { number: number; id: number | null }
 }
@@ -37,18 +41,21 @@ type Props = {
 }
 
 export default function Book({ open, name, onNewChat, onStarted, onNamed, onDeleted }: Props) {
-  const { id, page, visit, chat } = open
+  const { id, page, chunk, visit, chat } = open
   const { documents, error, run } = useDocuments()
   const [editing, setEditing] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [showPdf, setShowPdf] = useState(!!page) // only for small screens, the others always show it
   const [selected, setSelected] = useState<Side | null>(null)
+  const [quote, setQuote] = useState<Quote | null>(null)
+  const [shown, setShown] = useState(page) // the page in the reader
   const book = documents?.find((document) => document.id === id)
   const side = selected ?? (book?.status === 'no_file' ? 'notes' : 'chat')
 
   // Keep the page and the chat in the address, so a refresh does not lose them.
-  useEffect(() => history.replaceState(null, '', bookPath(id, page, chat.id)), [id, page, chat.id])
+  useEffect(() => history.replaceState(null, '', bookPath(id, shown, chat.id)), [id, shown, chat.id])
   useEffect(() => {
+    setShown(page)
     if (page) setShowPdf(true)
   }, [page, visit])
   // Show a chat that the user opened in the list of chats.
@@ -59,6 +66,11 @@ export default function Book({ open, name, onNewChat, onStarted, onNamed, onDele
   function openSide(side: Side) {
     setSelected(side)
     setShowPdf(false)
+  }
+
+  function use(quote: Quote) {
+    setQuote(quote)
+    openSide(quote.to)
   }
 
   async function remove({ title }: Document) {
@@ -76,14 +88,7 @@ export default function Book({ open, name, onNewChat, onStarted, onNamed, onDele
     if (await run(() => changeBook(id, { title, author }))) setEditing(false)
   }
 
-  const back = (
-    <a href="/library" onClick={follow} className="-ml-1 inline-flex items-center text-sm text-tint underline-offset-4 hover:underline max-md:min-h-9">
-      <span className="rotate-180">
-        <Icon name="chevron" />
-      </span>
-      Books
-    </a>
-  )
+  const back = <Back to="/library">Books</Back>
   const notice = error && (
     <div role="alert" className="notice mt-3">
       <p>{error}</p>
@@ -126,6 +131,11 @@ export default function Book({ open, name, onNewChat, onStarted, onNamed, onDele
               </p>
             </div>
             <div className="flex items-center gap-1.5">
+              {book.status === 'ready' && book.reading_status === 'wishlist' && (
+                <button type="button" onClick={() => run(() => changeBook(id, { reading_status: 'ongoing' }))} className="main-button">
+                  Start reading
+                </button>
+              )}
               <StatusSelect
                 book={book}
                 onChange={(reading_status) => run(() => changeBook(id, { reading_status }))}
@@ -145,7 +155,6 @@ export default function Book({ open, name, onNewChat, onStarted, onNamed, onDele
             </div>
           </div>
         )}
-        {book.sections.length > 0 && <Chapters key={id} book={book} />}
         {notice}
       </header>
 
@@ -165,13 +174,16 @@ export default function Book({ open, name, onNewChat, onStarted, onNamed, onDele
               <UploadButton disabled={uploading} onFile={upload} />
             </div>
           ) : (
-            // The browser shows the PDF: first the full cover, but a page to read in full width. A new key is necessary, because it ignores a new page number.
-            <iframe
-              key={`${id}-${visit}`}
-              src={`${fileUrl(id)}#page=${page ?? 1}&view=${page ? 'FitH' : 'Fit'}&navpanes=0`}
-              title={`PDF of ${book.title}`}
-              className="flex-1"
-            />
+            <Suspense fallback={<p role="status" className="m-auto text-sm text-soft">Opening the book</p>}>
+              <Reader
+                book={book}
+                page={page ?? book.current_page ?? 1}
+                visit={visit}
+                chunk={chunk}
+                onPage={setShown}
+                onQuote={use}
+              />
+            </Suspense>
           )}
         </div>
         <div
@@ -190,13 +202,15 @@ export default function Book({ open, name, onNewChat, onStarted, onNamed, onDele
             {book.status === 'ready' ? (
               <>
                 {chat.id && (
-                  <button type="button" onClick={onNewChat} className="button mt-2 mr-3 shrink-0 self-end">
-                    <Icon name="compose" />
-                    New chat about this book
-                  </button>
+                  <div className="flex shrink-0 justify-end border-b border-line px-2 pb-1.5">
+                    <button type="button" onClick={onNewChat} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-tint hover:bg-fill max-md:h-11">
+                      <Icon name="compose" />
+                      New chat about this book
+                    </button>
+                  </div>
                 )}
                 <div className="min-h-0 flex-1">
-                  <Chat key={chat.number} name={name} id={chat.id} book={book} onStarted={onStarted} onNamed={onNamed} />
+                  <Chat key={chat.number} name={name} id={chat.id} book={book} onStarted={onStarted} onNamed={onNamed} quote={quote?.to === 'chat' ? quote : null} />
                 </div>
               </>
             ) : (
@@ -226,7 +240,7 @@ export default function Book({ open, name, onNewChat, onStarted, onNamed, onDele
             )}
           </section>
           <section aria-label="Notes" className={`min-h-0 flex-1 ${side === 'notes' ? '' : 'hidden'}`}>
-            <Notes book={book} />
+            <Notes book={book} page={(book.file_size && (shown ?? book.current_page)) || undefined} quote={quote?.to === 'notes' ? quote : null} />
           </section>
         </div>
       </div>
@@ -244,33 +258,5 @@ function Tab({ name, pressed, onClick }: { name: string; pressed: boolean; onCli
     >
       {name}
     </button>
-  )
-}
-
-function Chapters({ book }: { book: Document }) {
-  return (
-    <details className="group mt-1.5 text-[13px] leading-5 text-soft">
-      <summary className="-ml-1 flex w-fit cursor-pointer list-none items-center gap-0.5 rounded hover:text-ink [&::-webkit-details-marker]:hidden">
-        <span className="transition-transform group-open:rotate-90 motion-reduce:transition-none">
-          <Icon name="chevron" />
-        </span>
-        {book.sections.length === 1 ? '1 chapter' : `${book.sections.length} chapters`}
-        {book.structure_source === 'headings' && ', found by text size'}
-      </summary>
-      <ol className="mt-1.5 max-h-48 space-y-1 overflow-y-auto pr-2">
-        {book.sections.map(({ title, page_start }, index) => (
-          <li key={index}>
-            <a
-              href={bookPath(book.id, page_start)}
-              onClick={follow}
-              className="flex justify-between gap-4 underline-offset-4 hover:text-ink hover:underline"
-            >
-              <span className="min-w-0 wrap-anywhere">{title}</span>
-              <span className="shrink-0 text-muted tabular-nums">page {page_start}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    </details>
   )
 }

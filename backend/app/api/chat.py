@@ -1,18 +1,14 @@
-import logging
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, StringConstraints, model_validator
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.adapters.openai_chat import ModelError
 from app.api.auth import CurrentUser
-from app.orchestrator import chat
-from app.services import conversations, documents
-
-logger = logging.getLogger(__name__)
+from app.orchestrator import answers
+from app.services import conversations
 
 router = APIRouter(prefix="/api/v1")
 
@@ -40,30 +36,37 @@ class ChatRequest(BaseModel):
         return self
 
 
-def _error(code: str, message: str, retryable: bool) -> ServerSentEvent:
-    return ServerSentEvent(
-        event="error", data={"code": code, "message": message, "retryable": retryable}
-    )
+def _current_run(conversation_id: int, user: CurrentUser) -> answers.Run:
+    if run := answers.find(user.id, conversation_id):
+        return run
+    raise HTTPException(404, "Xinra is not writing an answer in this chat.")
 
 
 @router.post("/chat", response_class=EventSourceResponse)
 async def send_message(request: ChatRequest, user: CurrentUser) -> AsyncIterator[ServerSentEvent]:
+    """Answer a message. The answer continues if the browser leaves."""
     try:
+        if request.conversation_id is not None:
+            await answers.stop(user.id, request.conversation_id)
         turn = await conversations.start_turn(
             user.id, request.conversation_id, request.content, request.document_id, request.edit
         )
-        yield ServerSentEvent(
-            event="message_started", data={"conversation_id": turn.conversation_id}
-        )
-        async for event, data in chat.answer(turn, user):
-            yield ServerSentEvent(event=event, data=data)
-    except (conversations.NotFound, documents.NotFound):
-        yield _error("not_found", "This chat or its book was deleted.", False)
-    except ModelError as error:
-        yield _error(error.code, error.message, error.retryable)
-    except SQLAlchemyError as error:
-        logger.error("database not available error=%s", type(error).__name__)
-        message = "Xinra's database is not available. Check that it is running."
-        yield _error("no_database", message, True)
-    else:
-        yield ServerSentEvent(event="message_completed", data={})
+    except (conversations.NotFound, SQLAlchemyError) as error:
+        yield ServerSentEvent(event="error", data=answers.explain(error))
+        return
+    async for event, data in answers.start(turn, user).follow():
+        yield ServerSentEvent(event=event, data=data)
+
+
+@router.get("/chat/{conversation_id}", response_class=EventSourceResponse)
+async def follow_answer(
+    run: Annotated[answers.Run, Depends(_current_run)],
+) -> AsyncIterator[ServerSentEvent]:
+    """Show the answer that Xinra writes now, from its start."""
+    async for event, data in run.follow():
+        yield ServerSentEvent(event=event, data=data)
+
+
+@router.post("/chat/{conversation_id}/stop", status_code=204)
+async def stop_answer(conversation_id: int, user: CurrentUser) -> None:
+    await answers.stop(user.id, conversation_id)

@@ -42,7 +42,7 @@ Open **http://localhost:8000**, choose **Create an account**, and ask a question
 
 **To use OpenAI for chat:** set `CHAT_MODEL=gpt-6-luna` and `OPENAI_API_KEY` in `.env`.
 
-**Update from a version without search:** add `QDRANT_API_KEY` to `.env` before you start Xinra. Then open each book in **Books** and choose **Try again**, because this sends its text to OpenAI.
+**Update from a version without search:** add `QDRANT_API_KEY` to `.env` before you start Xinra. Then open each book in **Agents**, **Books** and choose **Try again**, because this sends its text to OpenAI.
 
 To stop Xinra:
 
@@ -91,14 +91,14 @@ docker compose exec postgres psql -U athena -c "UPDATE users SET password_hash =
 
 ## Your books
 
-Open **Books** in the sidebar. This is the workspace of the book agent. The text under the shelf says what this agent can and cannot do.
+Open **Agents** in the sidebar, then **Books**. This is the workspace of the book agent. The text under the shelf says what this agent can and cannot do.
 
 Each book is in **Wishlist**, **Ongoing**, or **Read**, and you can change this at any time.
 
 - **The cover** is the first page of the PDF. Xinra draws it on your machine when you open the shelf for the first time.
 - **Add to wishlist** saves a book with only a title and an author. You can add its PDF later.
-- **Upload PDF** adds a book with its PDF. It starts in Wishlist, and its title comes from the file name.
-- **Open a book** to read it, to go to a chapter, or to ask about it. This chat searches only that book.
+- **Upload PDF** adds a book with its PDF. It starts in Wishlist, and its title and author come from the PDF. If the PDF does not have them, the title is the file name.
+- **Open a book** to read it, to search in it, or to ask about it. It opens at the page where you stopped. This chat searches only that book.
 - **Notes** beside the PDF are your own notes, with a page number if you want. They work for a book without a PDF too. Xinra does not search them or send them to an AI provider.
 - **Edit** corrects the title and the author. The search text keeps the title from the time of the upload.
 - **Deleting a book** also deletes its PDF, its chats, and your notes.

@@ -90,10 +90,13 @@ test('groups chats by day, and pinned chats come first', () => {
   )
 })
 
-test('groups sources by document and keeps their numbers', () => {
-  const source = (document_id: number, document: string) => ({ document_id, document, section: null, page_start: 1, page_end: 1 })
-  const groups = groupSources([source(1, 'A'), source(2, 'B'), source(1, 'A')])
-  assert.deepEqual(groups.map(({ document, items }) => [document, ...items.map(({ number }) => number)]), [['A', 1, 3], ['B', 2]])
+test('groups sources by document and chapter, and keeps their numbers', () => {
+  const source = (document_id: number, document: string, section: string | null) => ({ document_id, document, section, page_start: 1, page_end: 1 })
+  const groups = groupSources([source(1, 'A', 'x'), source(2, 'B', null), source(1, 'A', 'y'), source(1, 'A', 'x')])
+  assert.deepEqual(
+    groups.map(({ document, chapters }) => [document, ...chapters.map(({ title, items }) => [title, ...items.map(({ number }) => number)])]),
+    [['A', ['x', 1, 4], ['y', 3]], ['B', [null, 2]]],
+  )
 })
 
 test('copies an answer with its sources', () => {

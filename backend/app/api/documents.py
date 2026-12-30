@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.auth import CurrentUser
 from app.services import documents
@@ -42,6 +42,7 @@ class BookChange(BaseModel):
     title: Title = None
     author: Author = None
     reading_status: ReadingStatus = None
+    current_page: Annotated[int, Field(ge=1, le=100_000)] = None
 
 
 class Passage(BaseModel):
@@ -64,6 +65,8 @@ class Document(BaseModel):
     status: str
     error_message: str | None
     page_count: int | None
+    current_page: int | None
+    read_at: datetime | None
     structure_source: str | None
     sections: list[Section]
 
