@@ -1,0 +1,310 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Book agent flow",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "What you see"
+        },
+        "backend": {
+          "label": "Python code"
+        },
+        "external": {
+          "label": "AI model"
+        },
+        "database": {
+          "label": "Saved"
+        }
+      }
+    },
+    "views": [
+      {
+        "id": "ask",
+        "label": "Ask the book",
+        "focus": [
+          "question",
+          "query",
+          "search",
+          "read",
+          "check",
+          "answer",
+          "cited"
+        ],
+        "note": "The first step must be a search, so the answer starts from the book."
+      },
+      {
+        "id": "note",
+        "label": "Read and take notes",
+        "focus": [
+          "reader",
+          "notes",
+          "question"
+        ],
+        "note": "Select text in the PDF. Then ask about it, or keep it as a note."
+      },
+      {
+        "id": "summary",
+        "label": "Summarize",
+        "focus": [
+          "start",
+          "chapters",
+          "book"
+        ],
+        "note": "Only you can start a summary, because it sends the full book to the AI provider."
+      }
+    ]
+  },
+  "lanes": [
+    {
+      "id": "page",
+      "label": "Read the PDF"
+    },
+    {
+      "id": "chat",
+      "label": "Chat about this book"
+    },
+    {
+      "id": "sum",
+      "label": "Summary"
+    }
+  ],
+  "mainPath": [
+    "question",
+    "query",
+    "search",
+    "read",
+    "check",
+    "answer"
+  ],
+  "nodes": [
+    {
+      "id": "reader",
+      "lane": "page",
+      "col": 0,
+      "type": "frontend",
+      "label": "PDF reader",
+      "sublabel": "select some text",
+      "width": 146
+    },
+    {
+      "id": "notes",
+      "lane": "page",
+      "col": 1,
+      "type": "database",
+      "label": "Notes",
+      "sublabel": "text and page number",
+      "width": 146
+    },
+    {
+      "id": "cited",
+      "lane": "page",
+      "col": 5,
+      "type": "frontend",
+      "label": "PDF reader",
+      "sublabel": "source text is marked",
+      "width": 146
+    },
+    {
+      "id": "question",
+      "lane": "chat",
+      "col": 0,
+      "type": "frontend",
+      "label": "Your question",
+      "sublabel": "in the Chat tab",
+      "width": 146
+    },
+    {
+      "id": "query",
+      "lane": "chat",
+      "col": 1,
+      "type": "external",
+      "label": "Write the query",
+      "sublabel": "search is forced",
+      "width": 146
+    },
+    {
+      "id": "search",
+      "lane": "chat",
+      "col": 2,
+      "type": "backend",
+      "label": "Search this book",
+      "sublabel": "code sets the book ID",
+      "width": 146
+    },
+    {
+      "id": "read",
+      "lane": "chat",
+      "col": 3,
+      "type": "external",
+      "label": "Read the passages",
+      "sublabel": "enough to answer?",
+      "width": 146
+    },
+    {
+      "id": "check",
+      "lane": "chat",
+      "col": 4,
+      "type": "backend",
+      "label": "Check citations",
+      "sublabel": "remove wrong IDs",
+      "width": 146
+    },
+    {
+      "id": "answer",
+      "lane": "chat",
+      "col": 5,
+      "type": "frontend",
+      "label": "Answer",
+      "sublabel": "with sources",
+      "width": 146
+    },
+    {
+      "id": "start",
+      "lane": "sum",
+      "col": 0,
+      "type": "frontend",
+      "label": "Create summary",
+      "sublabel": "you see the price first",
+      "width": 146
+    },
+    {
+      "id": "chapters",
+      "lane": "sum",
+      "col": 2,
+      "type": "external",
+      "label": "Each chapter",
+      "sublabel": "at most 60 words",
+      "width": 146
+    },
+    {
+      "id": "book",
+      "lane": "sum",
+      "col": 4,
+      "type": "external",
+      "label": "Full book",
+      "sublabel": "5 to 8 main ideas",
+      "width": 146
+    }
+  ],
+  "edges": [
+    {
+      "id": "b1",
+      "from": "question",
+      "to": "query",
+      "label": "ask",
+      "variant": "emphasis",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "b2",
+      "from": "query",
+      "to": "search",
+      "label": "query",
+      "variant": "emphasis",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "b3",
+      "from": "search",
+      "to": "read",
+      "label": "passages",
+      "variant": "emphasis",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "b4",
+      "from": "read",
+      "to": "check",
+      "label": "yes",
+      "variant": "emphasis",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "b5",
+      "from": "check",
+      "to": "answer",
+      "label": "live",
+      "variant": "emphasis",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "b6",
+      "from": "read",
+      "to": "search",
+      "label": "no: search again",
+      "variant": "dashed",
+      "role": "return",
+      "fromSide": "bottom",
+      "toSide": "bottom"
+    },
+    {
+      "id": "b7",
+      "from": "reader",
+      "to": "question",
+      "label": "ask about it"
+    },
+    {
+      "id": "b8",
+      "from": "reader",
+      "to": "notes",
+      "label": "keep",
+      "route": "straight"
+    },
+    {
+      "id": "b9",
+      "from": "answer",
+      "to": "cited",
+      "label": "open source"
+    },
+    {
+      "id": "b10",
+      "from": "start",
+      "to": "chapters",
+      "label": "chapter text"
+    },
+    {
+      "id": "b11",
+      "from": "chapters",
+      "to": "book",
+      "label": "all chapter summaries"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Limits of one answer",
+      "items": [
+        "Only this book, never another one",
+        "At most 3 searches and 6 steps",
+        "It stops after 2 minutes"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not in the passages?",
+      "items": [
+        "Told to say: I did not find it",
+        "Told not to guess or cite then",
+        "It can offer a general answer"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Good to know",
+      "items": [
+        "Same agent loop as the main chat",
+        "It can also read the chapter list",
+        "Summaries are saved, not repeated"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,356 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Xinra code flow",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "ask",
+        "label": "Ask a question",
+        "focus": [
+          "web",
+          "chat_api",
+          "answers",
+          "orchestrator",
+          "llm",
+          "postgres"
+        ],
+        "note": "The answer runs in the background, so it continues when you leave the chat."
+      },
+      {
+        "id": "find",
+        "label": "Find passages",
+        "focus": [
+          "orchestrator",
+          "llm",
+          "mcp",
+          "search",
+          "qdrant",
+          "postgres"
+        ],
+        "note": "The model asks for a tool. Qdrant finds the IDs, and PostgreSQL gives the text."
+      },
+      {
+        "id": "upload",
+        "label": "Upload a book",
+        "focus": [
+          "web",
+          "docs_api",
+          "rustfs",
+          "ingestion",
+          "postgres",
+          "qdrant"
+        ],
+        "note": "The upload returns at once. One worker reads the PDF later."
+      }
+    ],
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "frontend": {
+          "label": "Browser"
+        },
+        "backend": {
+          "label": "Python code"
+        },
+        "database": {
+          "label": "Storage"
+        },
+        "external": {
+          "label": "Outside company"
+        }
+      }
+    },
+    "viewBox": [
+      1170,
+      652
+    ]
+  },
+  "lanes": [
+    {
+      "id": "ask",
+      "label": "Ask a question"
+    },
+    {
+      "id": "find",
+      "label": "Find passages in books"
+    },
+    {
+      "id": "data",
+      "label": "Storage"
+    },
+    {
+      "id": "read",
+      "label": "Upload and read a book"
+    }
+  ],
+  "mainPath": [
+    "web",
+    "chat_api",
+    "answers",
+    "orchestrator",
+    "llm"
+  ],
+  "nodes": [
+    {
+      "id": "web",
+      "lane": "ask",
+      "col": 0,
+      "type": "frontend",
+      "label": "Web app",
+      "sublabel": "React, frontend/src",
+      "width": 126
+    },
+    {
+      "id": "chat_api",
+      "lane": "ask",
+      "col": 1,
+      "type": "backend",
+      "label": "Chat API",
+      "sublabel": "api/chat.py",
+      "width": 104
+    },
+    {
+      "id": "answers",
+      "lane": "ask",
+      "col": 2,
+      "type": "backend",
+      "label": "Background run",
+      "sublabel": "orchestrator/answers.py",
+      "width": 150
+    },
+    {
+      "id": "orchestrator",
+      "lane": "ask",
+      "col": 3,
+      "type": "backend",
+      "label": "Agent loop",
+      "sublabel": "orchestrator/chat.py",
+      "width": 140
+    },
+    {
+      "id": "llm",
+      "lane": "ask",
+      "col": 5,
+      "type": "external",
+      "label": "Chat model",
+      "sublabel": "GLM on Together AI",
+      "width": 150
+    },
+    {
+      "id": "mcp",
+      "lane": "find",
+      "col": 4,
+      "type": "backend",
+      "label": "MCP tools",
+      "sublabel": "mcp_server/server.py",
+      "width": 140
+    },
+    {
+      "id": "search",
+      "lane": "find",
+      "col": 5,
+      "type": "backend",
+      "label": "Search",
+      "sublabel": "knowledge/search.py",
+      "width": 140
+    },
+    {
+      "id": "rustfs",
+      "lane": "data",
+      "col": 1,
+      "type": "database",
+      "label": "RustFS",
+      "sublabel": "PDF files, covers",
+      "width": 126
+    },
+    {
+      "id": "postgres",
+      "lane": "data",
+      "col": 3,
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "chats, books, text",
+      "width": 150
+    },
+    {
+      "id": "qdrant",
+      "lane": "data",
+      "col": 5,
+      "type": "database",
+      "label": "Qdrant",
+      "sublabel": "search index",
+      "width": 150
+    },
+    {
+      "id": "docs_api",
+      "lane": "read",
+      "col": 1,
+      "type": "backend",
+      "label": "Books API",
+      "sublabel": "api/documents.py",
+      "width": 126
+    },
+    {
+      "id": "ingestion",
+      "lane": "read",
+      "col": 3,
+      "type": "backend",
+      "label": "Reading worker",
+      "sublabel": "knowledge/ingestion.py",
+      "width": 160
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "web",
+      "to": "chat_api",
+      "label": "question",
+      "variant": "emphasis",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "e2",
+      "from": "chat_api",
+      "to": "answers",
+      "label": "start",
+      "variant": "emphasis",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "e3",
+      "from": "answers",
+      "to": "orchestrator",
+      "label": "run",
+      "variant": "emphasis",
+      "role": "main",
+      "route": "straight"
+    },
+    {
+      "id": "e4",
+      "from": "orchestrator",
+      "to": "llm",
+      "label": "messages + tools",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e5",
+      "from": "orchestrator",
+      "to": "mcp",
+      "label": "tool call"
+    },
+    {
+      "id": "e6",
+      "from": "mcp",
+      "to": "search",
+      "label": "query",
+      "route": "straight"
+    },
+    {
+      "id": "e7",
+      "from": "search",
+      "to": "qdrant",
+      "label": "find IDs",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "e8",
+      "from": "search",
+      "to": "postgres",
+      "label": "load text",
+      "fromSide": "bottom",
+      "toSide": "right"
+    },
+    {
+      "id": "e9",
+      "from": "orchestrator",
+      "to": "postgres",
+      "label": "save answer"
+    },
+    {
+      "id": "e10",
+      "from": "web",
+      "to": "docs_api",
+      "label": "PDF",
+      "fromSide": "left",
+      "toSide": "left"
+    },
+    {
+      "id": "e11",
+      "from": "docs_api",
+      "to": "rustfs",
+      "label": "save file"
+    },
+    {
+      "id": "e12",
+      "from": "docs_api",
+      "to": "ingestion",
+      "label": "wake",
+      "variant": "dashed",
+      "role": "async"
+    },
+    {
+      "id": "e13",
+      "from": "rustfs",
+      "to": "ingestion",
+      "label": "load PDF"
+    },
+    {
+      "id": "e14",
+      "from": "ingestion",
+      "to": "postgres",
+      "label": "save chunks"
+    },
+    {
+      "id": "e15",
+      "from": "ingestion",
+      "to": "qdrant",
+      "label": "save vectors"
+    },
+    {
+      "id": "e16",
+      "from": "answers",
+      "to": "web",
+      "label": "live answer (SSE)",
+      "variant": "dashed",
+      "role": "return",
+      "fromSide": "bottom",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "One question",
+      "items": [
+        "The model answers or calls a tool",
+        "At most 6 steps and 3 searches",
+        "Xinra checks each citation"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "One search",
+      "items": [
+        "OpenAI makes a vector",
+        "Qdrant: meaning + exact words",
+        "PostgreSQL checks the owner"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "One book",
+      "items": [
+        "extract.py reads the PDF",
+        "Chapters, chunks, small parts",
+        "OpenAI makes the vectors"
+      ]
+    }
+  ]
+}

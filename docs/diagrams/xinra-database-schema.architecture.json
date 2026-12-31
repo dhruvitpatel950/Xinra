@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Xinra database schema",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "database": {
+          "label": "PostgreSQL table"
+        },
+        "cloud": {
+          "label": "Other storage"
+        }
+      }
+    },
+    "views": [
+      {
+        "id": "account",
+        "label": "Your account",
+        "focus": [
+          "users",
+          "login_sessions",
+          "model_calls"
+        ],
+        "note": "users is the root. Every other row leads back to one user."
+      },
+      {
+        "id": "chats",
+        "label": "Chats",
+        "focus": [
+          "users",
+          "conversations",
+          "messages",
+          "documents"
+        ],
+        "note": "A chat about one book has a document_id. Other chats leave it empty."
+      },
+      {
+        "id": "books",
+        "label": "Books",
+        "focus": [
+          "documents",
+          "notes",
+          "sections",
+          "chunks",
+          "rustfs",
+          "qdrant"
+        ],
+        "note": "PostgreSQL keeps the text. RustFS keeps the PDF. Qdrant keeps the vectors."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "login_sessions",
+      "type": "database",
+      "label": "login_sessions",
+      "sublabel": "token_hash, expires_at",
+      "tag": "one browser",
+      "pos": [
+        40,
+        190
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "users",
+      "type": "database",
+      "label": "users",
+      "sublabel": "display_name, email",
+      "tag": "password_hash",
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "model_calls",
+      "type": "database",
+      "label": "model_calls",
+      "sublabel": "model, 4 token counts",
+      "tag": "paid_usd, full_price_usd",
+      "pos": [
+        40,
+        450
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "conversations",
+      "type": "database",
+      "label": "conversations",
+      "sublabel": "title, pinned, updated_at",
+      "tag": "document_id or empty",
+      "pos": [
+        370,
+        60
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "documents",
+      "type": "database",
+      "label": "documents",
+      "sublabel": "title, author, reading_status",
+      "tag": "status, storage_key, summary",
+      "pos": [
+        370,
+        320
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "rustfs",
+      "type": "cloud",
+      "label": "RustFS",
+      "sublabel": "PDF file and cover",
+      "tag": "key = storage_key",
+      "pos": [
+        370,
+        450
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "messages",
+      "type": "database",
+      "label": "messages",
+      "sublabel": "role, content, status",
+      "tag": "sources (JSON)",
+      "pos": [
+        700,
+        60
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "notes",
+      "type": "database",
+      "label": "notes",
+      "sublabel": "page, text",
+      "tag": "one note",
+      "pos": [
+        700,
+        190
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "sections",
+      "type": "database",
+      "label": "sections",
+      "sublabel": "title, pages, summary",
+      "tag": "one chapter",
+      "pos": [
+        700,
+        320
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "chunks",
+      "type": "database",
+      "label": "chunks",
+      "sublabel": "text, pages, chunk_index",
+      "tag": "one passage",
+      "pos": [
+        700,
+        450
+      ],
+      "size": [
+        210,
+        78
+      ]
+    },
+    {
+      "id": "qdrant",
+      "type": "cloud",
+      "label": "Qdrant",
+      "sublabel": "vector, text, user_id",
+      "tag": "document_id, section_id, chunk_id",
+      "pos": [
+        1030,
+        450
+      ],
+      "size": [
+        210,
+        78
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "a1",
+      "from": "users",
+      "to": "login_sessions",
+      "label": "user_id",
+      "variant": "emphasis",
+      "labelAt": [
+        145,
+        297
+      ]
+    },
+    {
+      "id": "a2",
+      "from": "users",
+      "to": "model_calls",
+      "label": "user_id",
+      "labelAt": [
+        145,
+        427
+      ]
+    },
+    {
+      "id": "a3",
+      "from": "users",
+      "to": "conversations",
+      "label": "user_id",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelAt": [
+        310,
+        230
+      ]
+    },
+    {
+      "id": "a4",
+      "from": "users",
+      "to": "documents",
+      "label": "user_id",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelAt": [
+        310,
+        380
+      ]
+    },
+    {
+      "id": "a5",
+      "from": "conversations",
+      "to": "messages",
+      "label": "conversation_id",
+      "variant": "emphasis"
+    },
+    {
+      "id": "a6",
+      "from": "documents",
+      "to": "conversations",
+      "label": "document_id",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "labelAt": [
+        470,
+        200
+      ]
+    },
+    {
+      "id": "a7",
+      "from": "documents",
+      "to": "notes",
+      "label": "document_id",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "left",
+      "labelAt": [
+        600,
+        290
+      ]
+    },
+    {
+      "id": "a8",
+      "from": "documents",
+      "to": "sections",
+      "label": "document_id",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelAt": [
+        640,
+        346
+      ]
+    },
+    {
+      "id": "a9",
+      "from": "documents",
+      "to": "chunks",
+      "label": "document_id",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left",
+      "labelAt": [
+        640,
+        440
+      ]
+    },
+    {
+      "id": "a10",
+      "from": "sections",
+      "to": "chunks",
+      "label": "section_id",
+      "variant": "emphasis",
+      "labelAt": [
+        805,
+        427
+      ]
+    },
+    {
+      "id": "a11",
+      "from": "documents",
+      "to": "rustfs",
+      "label": "storage_key",
+      "variant": "dashed",
+      "labelAt": [
+        475,
+        427
+      ]
+    },
+    {
+      "id": "a12",
+      "from": "chunks",
+      "to": "qdrant",
+      "label": "chunk_id",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Green line",
+      "items": [
+        "One row has many rows",
+        "Delete that row: the others go too",
+        "PostgreSQL does this itself"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Grey line",
+      "items": [
+        "One row has many rows",
+        "No automatic delete",
+        "So costs stay if a chat is deleted"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Dashed line",
+      "items": [
+        "Only an ID, no database link",
+        "Python code keeps both sides equal",
+        "A book delete removes both"
+      ]
+    }
+  ]
+}

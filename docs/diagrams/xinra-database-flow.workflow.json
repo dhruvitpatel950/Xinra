@@ -1,0 +1,290 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Xinra database flow",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "database": {
+          "label": "PostgreSQL write"
+        },
+        "cloud": {
+          "label": "Other storage"
+        },
+        "frontend": {
+          "label": "You"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "login",
+      "label": "You register and log in"
+    },
+    {
+      "id": "chat",
+      "label": "You ask a question"
+    },
+    {
+      "id": "book",
+      "label": "You upload a book"
+    }
+  ],
+  "mainPath": [
+    "pdf",
+    "file",
+    "row",
+    "chunks",
+    "qdrant",
+    "ready"
+  ],
+  "nodes": [
+    {
+      "id": "person",
+      "lane": "login",
+      "col": 0,
+      "type": "frontend",
+      "label": "Register",
+      "sublabel": "name, email, password",
+      "width": 150
+    },
+    {
+      "id": "users",
+      "lane": "login",
+      "col": 1,
+      "type": "database",
+      "label": "users",
+      "sublabel": "password_hash",
+      "width": 150
+    },
+    {
+      "id": "sessions",
+      "lane": "login",
+      "col": 2,
+      "type": "database",
+      "label": "login_sessions",
+      "sublabel": "token_hash",
+      "width": 150
+    },
+    {
+      "id": "question",
+      "lane": "chat",
+      "col": 0,
+      "type": "frontend",
+      "label": "Question",
+      "sublabel": "first or next",
+      "width": 150
+    },
+    {
+      "id": "conv",
+      "lane": "chat",
+      "col": 1,
+      "type": "database",
+      "label": "conversations",
+      "sublabel": "new, or updated_at",
+      "width": 150
+    },
+    {
+      "id": "msgs",
+      "lane": "chat",
+      "col": 2,
+      "type": "database",
+      "label": "messages",
+      "sublabel": "question, empty answer",
+      "width": 150
+    },
+    {
+      "id": "calls",
+      "lane": "chat",
+      "col": 3,
+      "type": "database",
+      "label": "model_calls",
+      "sublabel": "row, then tokens + cost",
+      "width": 150
+    },
+    {
+      "id": "answer",
+      "lane": "chat",
+      "col": 4,
+      "type": "database",
+      "label": "messages",
+      "sublabel": "answer text, sources",
+      "width": 150
+    },
+    {
+      "id": "pdf",
+      "lane": "book",
+      "col": 0,
+      "type": "frontend",
+      "label": "PDF",
+      "sublabel": "one file",
+      "width": 150
+    },
+    {
+      "id": "file",
+      "lane": "book",
+      "col": 1,
+      "type": "cloud",
+      "label": "RustFS",
+      "sublabel": "the PDF",
+      "width": 150
+    },
+    {
+      "id": "row",
+      "lane": "book",
+      "col": 2,
+      "type": "database",
+      "label": "documents",
+      "sublabel": "status: uploaded",
+      "width": 150
+    },
+    {
+      "id": "chunks",
+      "lane": "book",
+      "col": 3,
+      "type": "database",
+      "label": "sections, chunks",
+      "sublabel": "chapters and text",
+      "width": 150
+    },
+    {
+      "id": "qdrant",
+      "lane": "book",
+      "col": 4,
+      "type": "cloud",
+      "label": "Qdrant",
+      "sublabel": "vectors",
+      "width": 150
+    },
+    {
+      "id": "ready",
+      "lane": "book",
+      "col": 5,
+      "type": "database",
+      "label": "documents",
+      "sublabel": "status: ready",
+      "width": 150
+    }
+  ],
+  "edges": [
+    {
+      "id": "f1",
+      "from": "person",
+      "to": "users",
+      "label": "save",
+      "route": "straight"
+    },
+    {
+      "id": "f2",
+      "from": "users",
+      "to": "sessions",
+      "label": "log in",
+      "route": "straight"
+    },
+    {
+      "id": "f3",
+      "from": "question",
+      "to": "conv",
+      "label": "save",
+      "route": "straight"
+    },
+    {
+      "id": "f4",
+      "from": "conv",
+      "to": "msgs",
+      "label": "save",
+      "route": "straight"
+    },
+    {
+      "id": "f5",
+      "from": "msgs",
+      "to": "calls",
+      "label": "ask model",
+      "route": "straight"
+    },
+    {
+      "id": "f6",
+      "from": "calls",
+      "to": "answer",
+      "label": "finish",
+      "route": "straight"
+    },
+    {
+      "id": "f7",
+      "from": "pdf",
+      "to": "file",
+      "label": "save",
+      "route": "straight",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "f8",
+      "from": "file",
+      "to": "row",
+      "label": "save",
+      "route": "straight",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "f9",
+      "from": "row",
+      "to": "chunks",
+      "label": "worker reads",
+      "route": "straight",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "f10",
+      "from": "chunks",
+      "to": "qdrant",
+      "label": "embed",
+      "route": "straight",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "f11",
+      "from": "qdrant",
+      "to": "ready",
+      "label": "done",
+      "route": "straight",
+      "variant": "emphasis",
+      "role": "main"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "On the book page",
+      "items": [
+        "A note is saved in notes",
+        "Current page: in documents",
+        "Summaries: sections, documents"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "If something fails",
+      "items": [
+        "Answer stopped: status incomplete",
+        "PDF failed: status failed",
+        "At most 3 tries for one PDF"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "You delete a book",
+      "items": [
+        "First its files in RustFS",
+        "Then its points in Qdrant",
+        "Last its row and all children"
+      ]
+    }
+  ]
+}
